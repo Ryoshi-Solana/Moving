@@ -194,13 +194,13 @@ function Comparison({ a, b, range, onRange }: { a: AnalyzeResponse; b: AnalyzeRe
       <section aria-labelledby="figures-cmp-title" className="pt-16">
         <SectionHead id="figures-cmp-title" index="03" title="Figures" />
         <div className="scroller">
-          <table className="w-full min-w-[480px] border-collapse text-left">
+          <table className="w-full table-fixed border-collapse text-left">
             <caption className="sr-only">
               {a.asset.symbol} compared with {b.asset.symbol}
             </caption>
             <thead>
               <tr className="border-b border-line">
-                <th scope="col" className="over py-3 font-normal">
+                <th scope="col" className="over w-[34%] py-3 font-normal sm:w-[40%]">
                   Figure
                 </th>
                 <th scope="col" className="num py-3 text-right text-14 font-normal text-ink">
@@ -217,8 +217,8 @@ function Comparison({ a, b, range, onRange }: { a: AnalyzeResponse; b: AnalyzeRe
                   <th scope="row" className="py-3 pr-4 text-14 font-normal text-ink-2">
                     {r.label}
                   </th>
-                  <td className={`num py-3 text-right text-14 ${r.aValue === null ? 'text-ink-3' : r.signed ? changeColor(r.aValue) : 'text-ink'}`}>{r.a}</td>
-                  <td className={`num py-3 pl-4 text-right text-14 ${r.bValue === null ? 'text-ink-3' : r.signed ? changeColor(r.bValue) : 'text-ink'}`}>{r.b}</td>
+                  <td className={`num py-3 text-right text-13 sm:text-14 ${r.aValue === null ? 'text-ink-3' : r.signed ? changeColor(r.aValue) : 'text-ink'}`}>{r.a}</td>
+                  <td className={`num py-3 pl-3 text-right text-13 sm:pl-4 sm:text-14 ${r.bValue === null ? 'text-ink-3' : r.signed ? changeColor(r.bValue) : 'text-ink'}`}>{r.b}</td>
                 </tr>
               ))}
               <tr className="border-b border-line">
@@ -226,7 +226,7 @@ function Comparison({ a, b, range, onRange }: { a: AnalyzeResponse; b: AnalyzeRe
                   Source and quote time
                 </th>
                 {[a, b].map((d) => (
-                  <td key={d.asset.id} className="py-3 pl-4 text-right text-13 text-ink-3">
+                  <td key={d.asset.id} className="py-3 pl-3 text-right text-13 text-ink-3 [overflow-wrap:anywhere] sm:pl-4">
                     {d.asset.dataSource ?? 'CoinMarketCap'} · {FRESHNESS_COPY[classifyFreshness(d.asset.lastUpdated)].toLowerCase()}
                   </td>
                 ))}
@@ -251,6 +251,16 @@ type Series = { symbol: string; venue: string | null; points: Array<{ t: number;
 
 function Rebased({ a, b, range }: { a: AnalyzeResponse; b: AnalyzeResponse; range: HistoryRange }) {
   const [series, setSeries] = useState<Series[] | null>(null);
+  // Draw in CSS pixels so labels stay 12px at every width.
+  const frame = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -272,14 +282,24 @@ function Rebased({ a, b, range }: { a: AnalyzeResponse; b: AnalyzeResponse; rang
     return () => controller.abort();
   }, [a, b, range]);
 
-  if (!series) return <div className="skeleton mt-4 aspect-[760/280] w-full" aria-label="Loading price history" />;
+  return (
+    <div ref={frame} className="mt-4">
+      {!series || width === 0 ? (
+        <div className="skeleton h-[220px] w-full sm:h-[280px]" aria-label="Loading price history" />
+      ) : (
+        <RebasedChart series={series} range={range} width={width} />
+      )}
+    </div>
+  );
+}
 
+function RebasedChart({ series, range, width }: { series: Series[]; range: HistoryRange; width: number }) {
   const drawn = series.filter((s) => s.points.length > 1);
-  const W = 760;
-  const H = 280;
-  const P = { l: 8, r: 64, t: 12, b: 24 };
+  const W = width;
+  const H = W < 640 ? 220 : 280;
+  const P = { l: 4, r: 72, t: 12, b: 12 };
   if (drawn.length === 0) {
-    return <p className="mt-4 border-y border-line py-10 text-16 text-ink-2">No verified price history for either coin in this range.</p>;
+    return <p className="border-y border-line py-10 text-16 text-ink-2">No verified price history for either coin in this range.</p>;
   }
   const t0 = Math.min(...drawn.map((s) => s.points[0].t));
   const t1 = Math.max(...drawn.map((s) => s.points[s.points.length - 1].t));
@@ -290,13 +310,21 @@ function Rebased({ a, b, range }: { a: AnalyzeResponse; b: AnalyzeResponse; rang
   const x = (t: number) => P.l + ((t - t0) / Math.max(1, t1 - t0)) * (W - P.l - P.r);
   const y = (v: number) => P.t + (1 - (v - lo) / span) * (H - P.t - P.b);
   const colorFor = (i: number) => (i === 0 ? COLORS.a : COLORS.b);
+  // End labels: keep at least 16px apart so two close finishes stay legible.
+  const ends = series.map((s) => (s.points.length > 1 ? y(s.points[s.points.length - 1].pct) : null));
+  if (ends[0] !== null && ends[1] !== null && Math.abs(ends[0] - ends[1]) < 16) {
+    const mid = (ends[0] + ends[1]) / 2;
+    const up = ends[0] <= ends[1] ? 0 : 1;
+    ends[up] = mid - 8;
+    ends[1 - up] = mid + 8;
+  }
 
   return (
-    <figure className="mt-4">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Percent change from the start of the ${range} range: ${drawn.map((s) => `${s.symbol} ${formatPercent(s.points[s.points.length - 1].pct)}`).join(', ')}.`}>
+    <figure>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block" role="img" aria-label={`Percent change from the start of the ${range} range: ${drawn.map((s) => `${s.symbol} ${formatPercent(s.points[s.points.length - 1].pct)}`).join(', ')}.`}>
         <line x1={P.l} x2={W - P.r} y1={y(0)} y2={y(0)} stroke="rgba(255,255,255,0.22)" />
         {[hi, lo].map((v) => (
-          <text key={v} x={W - P.r + 8} y={y(v) + 4} className="num fill-ink-3" style={{ fontSize: 11 }}>
+          <text key={v} x={W - P.r + 8} y={y(v) + 4} className="num fill-ink-3" style={{ fontSize: 12 }}>
             {formatPercent(v)}
           </text>
         ))}
@@ -312,7 +340,7 @@ function Rebased({ a, b, range }: { a: AnalyzeResponse; b: AnalyzeResponse; rang
                 pathLength={1}
                 className="draw"
               />
-              <text x={W - P.r + 8} y={y(s.points[s.points.length - 1].pct) + 4} className="num" fill={colorFor(i)} style={{ fontSize: 11 }}>
+              <text x={W - P.r + 8} y={(ends[i] ?? 0) + 4} className="num" fill={colorFor(i)} style={{ fontSize: 12 }}>
                 {s.symbol}
               </text>
             </g>
