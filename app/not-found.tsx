@@ -1,25 +1,27 @@
 import type { Metadata } from 'next';
 
 import { ButtonLink } from '@/components/Button';
-import { Footer, Navbar } from '@/components/Chrome';
+import { Footer } from '@/components/Chrome';
+import { Masthead } from '@/components/Masthead';
+import { stagger } from '@/components/ui';
 
 export const metadata: Metadata = { title: 'Page not found · MOVING' };
 
 export default function NotFound() {
   return (
     <>
-      <Navbar />
-      <main className="mx-auto flex min-h-[60vh] max-w-shell flex-col items-start justify-center px-5 py-20 sm:px-8">
-        <p className="rise ident text-[13px] text-faint">404</p>
-        <h1 className="rise wide mt-3 max-w-[18ch] text-[40px] font-bold leading-[1] tracking-tightest text-ink sm:text-[60px]" style={{ '--i': 1 } as React.CSSProperties}>
-          This page is not moving.
+      <Masthead />
+      <main id="main" className="mx-auto flex min-h-[64vh] max-w-shell flex-col justify-center px-5 py-24 sm:px-8">
+        <p className="over enter">Error 404</p>
+        <h1 className="display enter mt-6 max-w-[14ch] text-60 text-ink sm:text-88" style={stagger(1)}>
+          This page is not <em className="italic text-ink-2">moving.</em>
         </h1>
-        <p className="rise mt-5 max-w-[46ch] text-[16px] leading-relaxed text-muted" style={{ '--i': 2 } as React.CSSProperties}>
+        <p className="enter mt-6 max-w-[46ch] text-18 text-ink-2" style={stagger(2)}>
           The address does not match anything here. Search a coin instead and see what the data says.
         </p>
-        <div className="rise mt-8" style={{ '--i': 3 } as React.CSSProperties}>
+        <div className="enter mt-10" style={stagger(3)}>
           <ButtonLink href="/" size="lg" arrow>
-            Back to search
+            Go to the front page
           </ButtonLink>
         </div>
       </main>

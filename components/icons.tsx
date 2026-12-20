@@ -1,3 +1,5 @@
+import type React from 'react';
+
 interface IconProps {
   className?: string;
 }
@@ -97,19 +99,61 @@ export function ArrowRightIcon({ className = 'h-3.5 w-3.5' }: IconProps) {
   );
 }
 
-export function PauseIcon({ className = 'h-3 w-3' }: IconProps) {
+function Stroke({ className, children }: IconProps & { children: React.ReactNode }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-      <rect x="6" y="5" width="4" height="14" rx="1" />
-      <rect x="14" y="5" width="4" height="14" rx="1" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      {children}
     </svg>
   );
 }
 
-export function PlayIcon({ className = 'h-3 w-3' }: IconProps) {
+/** Watch toggle: outline when not watched, filled when watched. */
+export function BookmarkIcon({ className = 'h-4 w-4', filled = false }: IconProps & { filled?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-      <path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l12-7.2a1 1 0 0 0 0-1.72l-12-7.2A1 1 0 0 0 7 4.8Z" />
+    <svg viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M6.5 4h11a.5.5 0 0 1 .5.5V20l-6-4-6 4V4.5a.5.5 0 0 1 .5-.5Z" />
     </svg>
+  );
+}
+
+export function CompareIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="M8 4v16M16 4v16M4 8h4M16 16h4" />
+    </Stroke>
+  );
+}
+
+export function CopyLinkIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" />
+      <path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
+    </Stroke>
+  );
+}
+
+export function PrintIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2" />
+      <path d="M7 14h10v6H7z" />
+    </Stroke>
+  );
+}
+
+export function CheckIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </Stroke>
+  );
+}
+
+export function SectionIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="M5 7h14M5 12h14M5 17h9" />
+    </Stroke>
   );
 }

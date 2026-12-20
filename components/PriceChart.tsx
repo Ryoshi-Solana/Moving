@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { Segmented } from '@/components/Segmented';
+import { changeColor, SectionHead } from '@/components/ui';
 import { HISTORY_RANGES, historyQuery, summarizeCandles } from '@/lib/history';
 import { formatCompactUsd, formatPercent, formatPrice } from '@/lib/format';
-import { changeColor } from '@/components/ui';
 import type { HistoryRange, HistoryResponse, HistorySource } from '@/types';
 
 const W = 760;
@@ -19,17 +20,20 @@ type State = { status: 'loading' } | { status: 'done'; data: HistoryResponse } |
  * the venue's latest close agrees with MOVING's quote; every other outcome
  * gets an explicit, specific empty state instead of a chart.
  */
-export function PriceChart({ source, refPrice, symbol }: { source: HistorySource | null; refPrice: number | null; symbol: string }) {
-  const [range, setRange] = useState<HistoryRange>('7D');
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
-
-  // Measure the active tab so the pill can slide to it.
-  useLayoutEffect(() => {
-    const active = tabsRef.current?.querySelector<HTMLElement>(`[data-range="${range}"]`);
-    if (active) setPill({ left: active.offsetLeft, width: active.offsetWidth });
-  }, [range]);
-  const [state, setState] = useState<State>({ status: 'loading' });
+export function PriceChart({
+  source,
+  refPrice,
+  symbol,
+  range,
+  onRange
+}: {
+  source: HistorySource | null;
+  refPrice: number | null;
+  symbol: string;
+  /** Kept in the URL by the workspace, so a shared link opens on the same range. */
+  range: HistoryRange;
+  onRange: (range: HistoryRange) => void;
+}) {  const [state, setState] = useState<State>({ status: 'loading' });
   const [cursor, setCursor] = useState<number | null>(null);
   const [k, setK] = useState(1);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -88,7 +92,7 @@ export function PriceChart({ source, refPrice, symbol }: { source: HistorySource
   }, [candles, summary]);
 
   const up = summary ? summary.last >= summary.first : true;
-  const stroke = up ? '#22F0A0' : '#FF6B7D';
+  const stroke = up ? '#45D68F' : '#F2707A';
   const active = cursor !== null ? candles[cursor] : null;
 
   function moveTo(clientX: number) {
@@ -102,61 +106,31 @@ export function PriceChart({ source, refPrice, symbol }: { source: HistorySource
   }
 
   return (
-    <section className="surface overflow-hidden" aria-labelledby="price-history">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-edge px-5 py-3 sm:px-6">
-        <div className="flex min-w-0 items-baseline gap-3">
-          <h2 id="price-history" className="text-[15px] font-semibold text-ink">
-            Price history
-          </h2>
-          {summary && data?.status === 'verified' ? (
-            <span className={`tnum text-[13px] ${changeColor(summary.changePct)}`}>
+    <div>
+      <SectionHead
+        id="price-title"
+        index="03"
+        title="Price history"
+        aside={
+          summary && data?.status === 'verified' ? (
+            <span className={`num ${changeColor(summary.changePct)}`}>
               {formatPercent(summary.changePct)} {coverageLabel(candles, data.interval, range)}
             </span>
-          ) : null}
-        </div>
-        <div
-          ref={tabsRef}
-          role="tablist"
-          aria-label="Chart range"
-          className="relative flex rounded-[6px] border border-edge p-0.5"
-          onKeyDown={(event) => {
-            const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-            if (!step || !source) return;
-            event.preventDefault();
-            const next = HISTORY_RANGES[(HISTORY_RANGES.indexOf(range) + step + HISTORY_RANGES.length) % HISTORY_RANGES.length];
-            setRange(next);
-            tabsRef.current?.querySelector<HTMLButtonElement>(`[data-range="${next}"]`)?.focus();
-          }}
-        >
-          <span aria-hidden="true" className="tab-pill" style={pill ? { width: pill.width, transform: `translateX(${pill.left}px)` } : { opacity: 0 }} />
-          {HISTORY_RANGES.map((r) => (
-            <button
-              key={r}
-              role="tab"
-              type="button"
-              data-range={r}
-              aria-selected={r === range}
-              tabIndex={r === range ? 0 : -1}
-              disabled={!source}
-              onClick={() => setRange(r)}
-              className={`tnum relative z-10 min-h-[32px] rounded-[4px] px-3.5 text-[13px] transition-colors duration-200 ${
-                r === range ? 'text-ink' : 'text-faint hover:text-ink'
-              } disabled:cursor-not-allowed`}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
-      </header>
+          ) : null
+        }
+      />
+      <div className="no-print mt-4 flex justify-end">
+        <Segmented label="Chart range" options={HISTORY_RANGES} value={range} onChange={onRange} disabled={!source} />
+      </div>
 
-      <div className="px-2 pb-3 pt-2 sm:px-3">
+      <div className="pt-4">
         {!source || refPrice === null ? (
           <Empty title="No verified history source for this asset">
             MOVING&apos;s current data plan has no historical candles, and no free venue could be matched to this asset. The
             analysis below uses the reported interval changes instead.
           </Empty>
         ) : state.status === 'loading' ? (
-          <div className="skeleton m-3 h-[240px]" aria-label="Loading price history" />
+          <div className="skeleton aspect-[760/300] w-full" aria-label="Loading price history" />
         ) : state.status === 'error' || !data ? (
           <Empty title="Price history is unavailable right now">The analysis below does not depend on it.</Empty>
         ) : data.status === 'mismatch' ? (
@@ -179,9 +153,9 @@ export function PriceChart({ source, refPrice, symbol }: { source: HistorySource
               <svg
                 ref={svgRef}
                 viewBox={`0 0 ${W} ${H}`}
-                className="h-auto w-full touch-pan-y outline-none"
+                className="h-auto w-full touch-pan-y rounded-[2px]"
                 role="img"
-                aria-label={`${symbol} price over ${range}: from ${formatPrice(summary!.first)} to ${formatPrice(summary!.last)}, high ${formatPrice(summary!.high)}, low ${formatPrice(summary!.low)}.`}
+                aria-label={`${symbol} price over ${range}. Use the left and right arrow keys to read each interval: from ${formatPrice(summary!.first)} to ${formatPrice(summary!.last)}, high ${formatPrice(summary!.high)}, low ${formatPrice(summary!.low)}.`}
                 tabIndex={0}
                 onPointerMove={(e) => moveTo(e.clientX)}
                 onPointerLeave={() => setCursor(null)}
@@ -193,20 +167,20 @@ export function PriceChart({ source, refPrice, symbol }: { source: HistorySource
               >
                 <defs>
                   <linearGradient id="price-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor={stroke} stopOpacity="0.18" />
+                    <stop offset="0" stopColor={stroke} stopOpacity="0.14" />
                     <stop offset="1" stopColor={stroke} stopOpacity="0" />
                   </linearGradient>
                 </defs>
                 {geometry.ticks.map((t) => (
                   <g key={t}>
-                    <line x1={PAD.left} x2={W - PAD.right} y1={geometry.y(t)} y2={geometry.y(t)} stroke="rgba(158,204,196,0.07)" />
-                    <text x={W - PAD.right + 8} y={geometry.y(t) + 4} className="fill-faint tnum" style={{ fontSize: 11 * k }}>
+                    <line x1={PAD.left} x2={W - PAD.right} y1={geometry.y(t)} y2={geometry.y(t)} stroke="rgba(255,255,255,0.05)" />
+                    <text x={W - PAD.right + 8} y={geometry.y(t) + 4} className="fill-ink-3 num" style={{ fontSize: 11 * k }}>
                       {formatPrice(t)}
                     </text>
                   </g>
                 ))}
                 <path d={geometry.area} fill="url(#price-fill)" />
-                <path d={geometry.line} fill="none" stroke={stroke} strokeWidth={1.6} strokeLinejoin="round" pathLength={1} className="animate-draw" style={{ strokeDasharray: 1 }} />
+                <path d={geometry.line} fill="none" stroke={stroke} strokeWidth={1.6} strokeLinejoin="round" pathLength={1} className="draw" style={{ strokeDasharray: 1 }} />
                 {geometry.maxVol > 0
                   ? candles.map((c, i) =>
                       c.v ? (
@@ -216,54 +190,54 @@ export function PriceChart({ source, refPrice, symbol }: { source: HistorySource
                           y={geometry.volTop + geometry.volH * (1 - c.v / geometry.maxVol)}
                           width={geometry.barW}
                           height={(geometry.volH * c.v) / geometry.maxVol}
-                          fill={i === cursor ? '#2EE6D6' : 'rgba(158,204,196,0.22)'}
+                          fill={i === cursor ? '#3FE0CF' : 'rgba(255,255,255,0.16)'}
                         />
                       ) : null
                     )
                   : null}
                 {cursor !== null && active ? (
                   <g>
-                    <line x1={geometry.x(cursor)} x2={geometry.x(cursor)} y1={PAD.top} y2={H - PAD.bottom} stroke="rgba(232,240,238,0.35)" strokeDasharray="3 3" />
-                    <circle cx={geometry.x(cursor)} cy={geometry.y(active.c)} r={4} fill="#080C0D" stroke={stroke} strokeWidth={2} />
+                    <line x1={geometry.x(cursor)} x2={geometry.x(cursor)} y1={PAD.top} y2={H - PAD.bottom} stroke="rgba(241,240,236,0.35)" strokeDasharray="3 3" />
+                    <circle cx={geometry.x(cursor)} cy={geometry.y(active.c)} r={4} fill="#0B0C0C" stroke={stroke} strokeWidth={2} />
                   </g>
                 ) : null}
-                <text x={PAD.left} y={H - 4} className="fill-faint tnum" style={{ fontSize: 11 * k }}>
+                <text x={PAD.left} y={H - 4} className="fill-ink-3 num" style={{ fontSize: 11 * k }}>
                   {formatTime(candles[0].t, range)}
                 </text>
-                <text x={W - PAD.right} y={H - 4} textAnchor="end" className="fill-faint tnum" style={{ fontSize: 11 * k }}>
+                <text x={W - PAD.right} y={H - 4} textAnchor="end" className="fill-ink-3 num" style={{ fontSize: 11 * k }}>
                   {formatTime(candles[candles.length - 1].t, range)}
                 </text>
               </svg>
 
               {active && cursor !== null ? (
                 <div
-                  className="pointer-events-none absolute top-2 z-10 rounded-[6px] border border-edge-strong bg-raised/95 px-3 py-2 text-[12px] shadow-lg backdrop-blur"
+                  className="pointer-events-none absolute top-2 z-10 rounded-[6px] border border-line-strong bg-raised px-3 py-2 text-12 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.9)]"
                   style={geometry.x(cursor) / W > 0.6 ? { left: '1rem' } : { right: '5rem' }}
                   aria-live="polite"
                 >
-                  <div className="tnum text-faint">{formatTime(active.t, range, true)}</div>
-                  <div className="tnum mt-1 text-[14px] text-ink">{formatPrice(active.c)}</div>
-                  <div className="tnum mt-1 grid grid-cols-[auto_auto] gap-x-3 text-[12px]">
-                    <span className="text-faint">High</span>
-                    <span className="text-muted">{formatPrice(active.h)}</span>
-                    <span className="text-faint">Low</span>
-                    <span className="text-muted">{formatPrice(active.l)}</span>
+                  <div className="num text-ink-3">{formatTime(active.t, range, true)}</div>
+                  <div className="num mt-1 text-14 text-ink">{formatPrice(active.c)}</div>
+                  <div className="num mt-1 grid grid-cols-[auto_auto] gap-x-3 text-12">
+                    <span className="text-ink-3">High</span>
+                    <span className="text-ink-2">{formatPrice(active.h)}</span>
+                    <span className="text-ink-3">Low</span>
+                    <span className="text-ink-2">{formatPrice(active.l)}</span>
                     {active.v !== null ? (
                       <>
-                        <span className="text-faint">Volume</span>
-                        <span className="text-muted">{formatCompactUsd(active.v)}</span>
+                        <span className="text-ink-3">Volume</span>
+                        <span className="text-ink-2">{formatCompactUsd(active.v)}</span>
                       </>
                     ) : null}
                   </div>
                 </div>
               ) : null}
             </div>
-            <p className="px-3 pt-1 text-[12px] leading-relaxed text-faint">
+            <p className="mt-3 max-w-prose text-13 text-ink-3">
               {data.venue} candles, {intervalLabel(data.interval)}. Volume bars show this venue only, not the market-wide
               figure used in the analysis. Price matches MOVING&apos;s
               quote within {data.priceGap !== null ? `${(data.priceGap * 100).toFixed(1)}%` : '6%'}.{' '}
               {data.sourceUrl ? (
-                <a href={data.sourceUrl} target="_blank" rel="noreferrer noopener" className="text-muted underline-offset-4 hover:text-teal hover:underline">
+                <a href={data.sourceUrl} target="_blank" rel="noreferrer noopener" className="link">
                   Open venue
                 </a>
               ) : null}
@@ -271,15 +245,16 @@ export function PriceChart({ source, refPrice, symbol }: { source: HistorySource
           </>
         )}
       </div>
-    </section>
+    </div>
   );
 }
 
 function Empty({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="m-3 flex min-h-[180px] flex-col justify-center rounded-[4px] border border-dashed border-edge px-5 py-6">
-      <p className="text-[14px] font-medium text-ink">{title}</p>
-      <p className="mt-2 max-w-[60ch] text-[13px] leading-relaxed text-muted">{children}</p>
+    <div className="flex min-h-[200px] flex-col justify-center border-y border-line py-8">
+      <p className="over text-caution">History not shown</p>
+      <p className="mt-3 text-18 text-ink">{title}</p>
+      <p className="mt-2 max-w-prose text-14 text-ink-2">{children}</p>
     </div>
   );
 }

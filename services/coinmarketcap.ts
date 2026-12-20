@@ -23,11 +23,11 @@ import type {
  * is read from the environment at call time and never leaves the server.
  *
  * Endpoints used, all available on the free "Basic" plan:
- *   GET /v3/cryptocurrency/quotes/latest   Ã¢â‚¬â€ live market data (v3: array payloads)
- *   GET /v2/cryptocurrency/info            Ã¢â‚¬â€ logo, chain, contracts, links
- *   GET /v1/cryptocurrency/map             Ã¢â‚¬â€ id/name/symbol directory
- *   GET /v1/global-metrics/quotes/latest   Ã¢â‚¬â€ total market cap, BTC dominance
- *   GET /v3/cryptocurrency/listings/latest Ã¢â‚¬â€ Top-100 pool for discovery + market tickers
+ *   GET /v3/cryptocurrency/quotes/latest   — live market data (v3: array payloads)
+ *   GET /v2/cryptocurrency/info            — logo, chain, contracts, links
+ *   GET /v1/cryptocurrency/map             — id/name/symbol directory
+ *   GET /v1/global-metrics/quotes/latest   — total market cap, BTC dominance
+ *   GET /v3/cryptocurrency/listings/latest — Top-100 pool for discovery + market tickers
  *
  * v3 returns quote records as an ARRAY (and `quote` itself as an array of
  * per-currency entries) instead of the symbol-keyed v2 map. That difference is
@@ -146,7 +146,7 @@ function normalizeStatus(status: CmcRawStatus | undefined): CmcStatus | undefine
 
 /** Translates CMC status codes into our own user-safe errors. */
 function mapCmcError(httpStatus: number, status: CmcStatus | undefined, path: string): AppError {
-  const detail = `CMC ${path} Ã¢â€ â€™ http ${httpStatus}, code ${status?.error_code ?? 'n/a'}: ${status?.error_message ?? 'no message'}`;
+  const detail = `CMC ${path} -> http ${httpStatus}, code ${status?.error_code ?? 'n/a'}: ${status?.error_message ?? 'no message'}`;
 
   const message = (status?.error_message ?? '').toLowerCase();
   if (httpStatus === 400 && (message.includes('no results') || message.includes('invalid value'))) {
@@ -178,6 +178,25 @@ export async function fetchQuotesById(id: number, convert = 'USD'): Promise<CmcQ
   const item = items.find((entry) => entry.id === id);
   if (!item) throw new AppError('NOT_FOUND', { detail: `No quote payload for id ${id}` });
   return item;
+}
+
+/**
+ * Several assets in one request (watchlist, compare). Ids already present in
+ * the cached top-100 pool are served from it at no credit cost; only the rest
+ * go to CoinMarketCap, as a single comma-separated quotes call (one credit per
+ * 100 ids on the Basic plan), cached per id set like every other quote.
+ */
+export async function fetchQuotesByIds(ids: number[], convert = 'USD'): Promise<CmcQuoteItem[]> {
+  const unique = [...new Set(ids.filter((id) => Number.isSafeInteger(id) && id > 0))].sort((a, b) => a - b);
+  if (unique.length === 0) return [];
+  const pool = cacheGet<CmcQuoteItem[]>(`top-market-cap:100:${convert}`) ?? [];
+  const fromPool = pool.filter((item) => unique.includes(item.id));
+  const missing = unique.filter((id) => !fromPool.some((item) => item.id === id));
+  if (missing.length === 0) return fromPool;
+  const fetched = await cached(`quotes:ids:${missing.join(',')}:${convert}`, SERVER_CONFIG.quoteTtlSeconds, async () =>
+    toQuoteItems(await cmcFetch<unknown>(QUOTES_PATH, { id: missing.join(','), convert }))
+  );
+  return [...fromPool, ...fetched.filter((item) => missing.includes(item.id))];
 }
 
 export async function fetchQuotesBySymbol(symbol: string, convert = 'USD'): Promise<CmcQuoteItem[]> {
@@ -242,7 +261,7 @@ export async function fetchMap(limit = 5000): Promise<CmcMapItem[]> {
 
 /**
  * Whole-market snapshot (total cap, total volume, BTC dominance). Used only as
- * an optional enrichment for CONTEXT questions Ã¢â‚¬â€ BTC's own quote is the
+ * an optional enrichment for CONTEXT questions — BTC's own quote is the
  * primary, always-available market signal (see services/context.ts).
  */
 export async function fetchGlobalMetrics(convert = 'USD'): Promise<CmcGlobalMetrics> {
@@ -252,11 +271,11 @@ export async function fetchGlobalMetrics(convert = 'USD'): Promise<CmcGlobalMetr
 }
 
 /**
- * Top assets by market cap, restricted to established coins (rank 1Ã¢â‚¬â€œ100)
+ * Top assets by market cap, restricted to established coins (rank 1–100)
  * rather than thin, low-liquidity tickers. Shared sampling pool for two
  * consumers: the "Done exploring?" discovery module (services/discovery.ts)
  * and the "Trending Coins" / "Top Gainers 24h" tickers (services/trending.ts)
- * Ã¢â‚¬â€ one cached call serves both, so the tickers add no extra CMC request
+ * — one cached call serves both, so the tickers add no extra CMC request
  * beyond what discovery already needed. Feature-gated: any failure here must
  * never affect the core analysis.
  */
@@ -354,9 +373,9 @@ function looksLikeQuoteItem(value: unknown): value is Loose {
 }
 
 /**
- * Accepts every payload shape CMC has used for quote data Ã¢â‚¬â€ v3 array, a single
+ * Accepts every payload shape CMC has used for quote data — v3 array, a single
  * v3 record, or the v2 id/symbol-keyed map (values being a record or an array
- * of records) Ã¢â‚¬â€ and returns a flat list of normalized quote items.
+ * of records) — and returns a flat list of normalized quote items.
  */
 function toQuoteItems(data: unknown): CmcQuoteItem[] {
   if (data === null || data === undefined) return [];

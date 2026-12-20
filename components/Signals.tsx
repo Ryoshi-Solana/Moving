@@ -26,36 +26,34 @@ export function MoveProfile({ asset }: { asset: AssetSnapshot }) {
   const max = Math.max(1, ...windows.map((w) => Math.abs(w.value ?? 0)));
 
   return (
-    <section className="surface px-5 py-5 sm:px-6" aria-labelledby="move-profile">
-      <h2 id="move-profile" className="text-[15px] font-semibold text-ink">
-        Move profile
-      </h2>
-      <p className="mt-1 text-[13px] text-faint">Price change over each window, measured back from the latest quote.</p>
+    <div>
+      <h3 className="text-16 font-medium text-ink">Move profile</h3>
+      <p className="mt-1 text-13 text-ink-3">Change over each window, measured back from the latest quote.</p>
       <dl className="mt-5 space-y-3">
         {windows.map((w) => {
           const pct = w.value === null ? 0 : (Math.abs(w.value) / max) * 50;
           return (
             <div key={w.label} className="grid grid-cols-[40px_1fr_72px] items-center gap-3">
-              <dt className="tnum text-[13px] text-muted">{w.label}</dt>
+              <dt className="num text-13 text-ink-2">{w.label}</dt>
               <dd className="relative h-[14px]" aria-hidden="true">
-                <span className="absolute inset-y-0 left-1/2 w-px bg-edge-strong" />
+                <span className="absolute inset-y-0 left-1/2 w-px bg-line-strong" />
                 {w.value !== null ? (
                   <span
-                    className={`absolute inset-y-[2px] rounded-[2px] ${w.value >= 0 ? 'bg-mint/70' : 'bg-rose/70'}`}
+                    className={`absolute inset-y-[2px] rounded-[2px] ${w.value >= 0 ? 'bg-pos' : 'bg-neg'}`}
                     style={w.value >= 0 ? { left: '50%', width: `${pct}%` } : { right: '50%', width: `${pct}%` }}
                   />
                 ) : (
-                  <span className="absolute inset-y-[6px] left-[20%] right-[20%] border-t border-dashed border-edge-strong" />
+                  <span className="absolute inset-y-[6px] left-[20%] right-[20%] border-t border-dashed border-line-strong" />
                 )}
               </dd>
-              <dd className={`tnum text-right text-[13px] ${w.value === null ? 'text-faint' : changeColor(w.value)}`}>
+              <dd className={`num text-right text-13 ${w.value === null ? 'text-ink-3' : changeColor(w.value)}`}>
                 {w.value === null ? 'n/a' : formatPercent(w.value)}
               </dd>
             </div>
           );
         })}
       </dl>
-    </section>
+    </div>
   );
 }
 
@@ -66,10 +64,9 @@ export function MoveProfile({ asset }: { asset: AssetSnapshot }) {
 export function SignalGauges({ signals }: { signals: Signals }) {
   const turnoverMax = THRESHOLDS.turnover.elevated * 2;
   return (
-    <section className="surface px-5 py-5 sm:px-6" aria-labelledby="signal-gauges">
-      <h2 id="signal-gauges" className="text-[15px] font-semibold text-ink">
-        Signal readings
-      </h2>
+    <div>
+      <h3 className="text-16 font-medium text-ink">Engine inputs</h3>
+      <p className="mt-1 text-13 text-ink-3">Tick marks are the engine&apos;s own thresholds.</p>
       <div className="mt-5 space-y-6">
         <Gauge
           label="Volume confirmation"
@@ -103,7 +100,7 @@ export function SignalGauges({ signals }: { signals: Signals }) {
           origin={0}
         />
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -131,34 +128,34 @@ function Gauge({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[14px] text-ink">{label}</span>
-        <span className={`tnum text-[13px] ${value === null ? 'text-faint' : 'text-ink'}`}>{display}</span>
+        <span className="text-14 text-ink">{label}</span>
+        <span className={`num text-13 ${value === null ? 'text-ink-3' : 'text-ink'}`}>{display}</span>
       </div>
-      <div className="relative mt-2.5 h-[6px] rounded-full bg-raised" role="presentation">
+      <div className="relative mt-3 h-[6px] rounded-full bg-overlay" role="presentation">
         {value !== null ? (
           origin === undefined ? (
-            <span className="absolute inset-y-0 left-0 rounded-full bg-teal/70" style={{ width: `${Math.max(1.5, pos(value))}%` }} />
+            <span className="absolute inset-y-0 left-0 rounded-full bg-ink-2" style={{ width: `${Math.max(1.5, pos(value))}%` }} />
           ) : (
             <span
-              className="absolute inset-y-0 rounded-full bg-teal/70"
+              className="absolute inset-y-0 rounded-full bg-ink-2"
               style={{ left: `${Math.min(pos(value), pos(origin))}%`, width: `${Math.max(1.5, Math.abs(pos(value) - pos(origin)))}%` }}
             />
           )
         ) : null}
         {marks.map((m) => (
-          <span key={m.at} className="absolute -top-[3px] h-[12px] w-px bg-muted/70" style={{ left: `${pos(m.at)}%` }} />
+          <span key={m.at} className="absolute -top-[3px] h-[12px] w-px bg-ink-3" style={{ left: `${pos(m.at)}%` }} />
         ))}
       </div>
-      <div className="relative mt-1 h-4">
+      <div className="relative mt-1.5 h-5 leading-5">
         {marks
           .filter((m) => m.label)
           .map((m) => (
-            <span key={m.at} className="absolute -translate-x-1/2 text-[11px] text-faint" style={{ left: `${pos(m.at)}%` }}>
+            <span key={m.at} className="absolute -translate-x-1/2 text-12 text-ink-3" style={{ left: `${pos(m.at)}%` }}>
               {m.label}
             </span>
           ))}
       </div>
-      <p className="text-[12px] leading-relaxed text-faint">{note}</p>
+      <p className="mt-2 text-12 text-ink-3">{note}</p>
     </div>
   );
 }

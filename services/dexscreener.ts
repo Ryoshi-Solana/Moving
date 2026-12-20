@@ -62,6 +62,20 @@ export async function resolveFromDexScreener(query: string): Promise<AssetSnapsh
   return best ? normalizeDexPair(best) : null;
 }
 
+/**
+ * Refresh known pools by address (watchlist, compare). One request per chain,
+ * up to 30 pairs each, cached for the same 60s as searches. Inputs must be
+ * validated by the caller (see lib/watchlist.ts parseWatchKeys).
+ */
+export async function fetchDexPairs(chainId: string, pairAddresses: string[]): Promise<DexPair[]> {
+  const list = [...new Set(pairAddresses)].slice(0, 30).sort();
+  if (list.length === 0) return [];
+  const body = await cached<DexSearchResponse | null>(`dexscreener:pairs:${chainId}:${list.join(',')}`, CACHE_TTL_SECONDS, () =>
+    getJson(`${API_BASE}/latest/dex/pairs/${encodeURIComponent(chainId)}/${list.map(encodeURIComponent).join(',')}`)
+  );
+  return Array.isArray(body?.pairs) ? body.pairs : [];
+}
+
 /** Pure deterministic pair selection; address queries require exact base-token match. */
 export function selectDexPair(pairs: DexPair[], query: string, isAddress = classifyInput(query) === 'address'): DexPair | null {
   const candidates = pairs
@@ -78,7 +92,10 @@ export function selectDexPair(pairs: DexPair[], query: string, isAddress = class
 }
 
 async function searchPairs(query: string): Promise<DexSearchResponse | null> {
-  const url = `${API_BASE}/latest/dex/search?q=${encodeURIComponent(query)}`;
+  return getJson(`${API_BASE}/latest/dex/search?q=${encodeURIComponent(query)}`);
+}
+
+async function getJson(url: string): Promise<DexSearchResponse | null> {
   let response: Response;
   try {
     response = await fetch(url, {

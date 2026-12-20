@@ -1,15 +1,17 @@
 import type { Metadata, Viewport } from 'next';
-import { Archivo, IBM_Plex_Mono } from 'next/font/google';
+import { Geist, Geist_Mono, Instrument_Serif } from 'next/font/google';
 
 import './globals.css';
+import { CommandPalette } from '@/components/CommandPalette';
 import { APP } from '@/lib/config';
 
 const SITE_URL = 'https://www.whymoving.fun';
 
-// Archivo's width axis is used as a design device: wide for the headline,
-// narrow for data labels. Plex Mono is reserved for tickers and addresses.
-const sans = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-sans', display: 'swap' });
-const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono', display: 'swap' });
+// Display serif for headlines and readings only; Geist for text and UI;
+// Geist Mono for every measurement. See docs/design-direction.md.
+const display = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], variable: '--font-display', display: 'swap' });
+const sans = Geist({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
+const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -42,24 +44,27 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#080C0D',
+  themeColor: '#0B0C0C',
   width: 'device-width',
   initialScale: 1
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* A dossier link (/?q=…) must not flash the front page before hydration. */}
+        <script dangerouslySetInnerHTML={{ __html: "if(/[?&]q=[^&]/.test(location.search))document.documentElement.dataset.view='dossier'" }} />
+      </head>
       <body>
         <a
-          href="#coin-search"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-teal focus:px-3 focus:py-2 focus:text-void"
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[6px] focus:bg-accent focus:px-4 focus:py-3 focus:text-14 focus:text-accent-ink"
         >
-          Skip to search
+          Skip to content
         </a>
-        <div className="backdrop-glow" aria-hidden="true" />
-        <div className="backdrop-grid" aria-hidden="true" />
         {children}
+        <CommandPalette />
       </body>
     </html>
   );
