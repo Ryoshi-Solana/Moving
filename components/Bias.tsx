@@ -63,7 +63,7 @@ export function Bias({ asset, source }: { asset: AssetSnapshot; source: HistoryS
     if (!source || price === null) {
       return <p className="max-w-prose text-16 text-ink-2">No verified venue history exists for this asset, so there is no bias. MOVING does not score what it cannot check.</p>;
     }
-    if (state.status === 'loading') return <div className="skeleton h-[320px] w-full" aria-label="Loading bias" />;
+    if (state.status === 'loading') return <BiasSkeleton />;
     if (state.status === 'error') return <p className="max-w-prose text-16 text-ink-2">The bias could not be loaded just now. The rest of the dossier is unaffected.</p>;
     const { data } = state;
     if (data.status !== 'ok' || !data.reading) {
@@ -289,6 +289,32 @@ function Test({ backtest, symbol }: { backtest: Backtest; symbol: string }) {
         </table>
       </div>
       <p className="mt-4 max-w-prose text-14 text-ink-2">{describeBacktest(backtest, symbol)}</p>
+    </div>
+  );
+}
+
+/**
+ * The loaded section is 1,150-2,050px tall depending on width. Reserve the
+ * typical height so the figures, chart and evidence below do not jump when it
+ * arrives; the top is drawn like the real content, the rest is plain space.
+ */
+function BiasSkeleton() {
+  return (
+    <div className="h-[1920px] sm:h-[1425px] lg:h-[1200px]" aria-label="Loading bias" role="status">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
+        <div className="lg:col-span-5">
+          <div className="skeleton h-3 w-32" />
+          <div className="skeleton mt-4 h-12 w-56 sm:h-16" />
+          <div className="skeleton mt-8 h-2 w-full" />
+          <div className="skeleton mt-6 h-4 w-48" />
+        </div>
+        <div className="space-y-4 lg:col-span-7">
+          <div className="skeleton h-4 w-40" />
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="skeleton h-12 w-full" />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

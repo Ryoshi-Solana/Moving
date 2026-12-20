@@ -585,6 +585,11 @@
   display: none;
 }
 
+/* While a dossier loads the page is short; keep the footer below the fold so it never jumps into view. */
+html[data-view='dossier'] main {
+  min-height: calc(100svh - 64px);
+}
+
 html[data-view='dossier'] [data-front] {
   display: none;
 }
