@@ -53,10 +53,6 @@ const config: Config = {
           from: { opacity: '0' },
           to: { opacity: '1' }
         },
-        sweep: {
-          '0%': { transform: 'translateX(-100%)' },
-          '100%': { transform: 'translateX(320%)' }
-        },
         breathe: {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '0.35' }
@@ -69,7 +65,6 @@ const config: Config = {
       animation: {
         'fade-up': 'fade-up 380ms cubic-bezier(0.22, 1, 0.36, 1) both',
         'fade-in': 'fade-in 260ms ease-out both',
-        sweep: 'sweep 1.6s linear infinite',
         breathe: 'breathe 2.4s ease-in-out infinite',
         draw: 'draw 900ms cubic-bezier(0.65, 0, 0.35, 1) both'
       }

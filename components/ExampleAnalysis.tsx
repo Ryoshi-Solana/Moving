@@ -15,7 +15,7 @@ export function ExampleAnalysis() {
     <section className="panel overflow-hidden" aria-label="Example analysis">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-edge px-5 py-3.5">
         <div className="flex items-baseline gap-3">
-          <span className="tnum text-[13.5px] font-semibold tracking-wide text-ink">{asset.symbol}</span>
+          <span className="tnum text-[14px] font-semibold tracking-wide text-ink">{asset.symbol}</span>
           <span className="tnum text-[13px] text-muted">{formatPrice(asset.price)}</span>
           <span className={`tnum text-[13px] ${changeColor(asset.percentChange24h)}`}>
             {formatPercent(asset.percentChange24h)}
@@ -39,7 +39,7 @@ export function ExampleAnalysis() {
         <p className={`mt-3 text-[23px] font-medium leading-tight tracking-display ${TONE_TEXT[analysis.primary.tone]}`}>
           {analysis.primary.title}
         </p>
-        <p className="mt-2.5 max-w-readable text-[13.5px] leading-relaxed text-muted">{analysis.primary.explanation}</p>
+        <p className="mt-2.5 max-w-readable text-[14px] leading-relaxed text-muted">{analysis.primary.explanation}</p>
       </div>
 
       <div className="grid gap-px border-t border-edge bg-edge sm:grid-cols-2">
@@ -58,7 +58,7 @@ export function ExampleAnalysis() {
       <div className="relative border-t border-edge bg-mint/[0.04] px-5 py-5">
         <span className="absolute left-0 top-0 h-full w-[2px] bg-mint" />
         <FieldLabel>Verdict</FieldLabel>
-        <p className="mt-3 max-w-readable text-[14.5px] leading-[1.6] text-ink">{analysis.verdict}</p>
+        <p className="mt-3 max-w-readable text-[15px] leading-[1.6] text-ink">{analysis.verdict}</p>
       </div>
     </section>
   );

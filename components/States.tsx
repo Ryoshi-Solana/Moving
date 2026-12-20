@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { Button } from '@/components/Button';
 import { AlertIcon } from '@/components/icons';
 import type { ApiErrorBody } from '@/types';
 
@@ -76,9 +77,9 @@ export function ErrorNotice({ error, onRetry }: { error: ApiErrorBody['error']; 
           <p className="text-[16px] font-medium leading-snug text-ink">{error.message}</p>
           {error.hint ? <p className="mt-2 max-w-readable text-[14px] leading-relaxed text-muted">{error.hint}</p> : null}
           {onRetry && retryable ? (
-            <button type="button" onClick={onRetry} className="chip mt-4">
+            <Button variant="secondary" size="md" onClick={onRetry} className="mt-4">
               Try again
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>

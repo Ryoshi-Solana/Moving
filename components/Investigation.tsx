@@ -6,6 +6,8 @@ import { selectQuestions } from '@/analysis/questions/selector';
 import { pickDiscoveryCards } from '@/lib/discovery-pick';
 import { isExcludedAsset } from '@/lib/market-feeds';
 import { formatPercent } from '@/lib/format';
+import { Button } from '@/components/Button';
+import { Collapse } from '@/components/Collapse';
 import { AlertIcon, ArrowUpIcon, ChevronIcon, SpinnerIcon } from '@/components/icons';
 import { TONE_RULE, TONE_TEXT, changeColor } from '@/components/ui';
 import { loadContext } from '@/components/useMarketFeeds';
@@ -126,21 +128,21 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
         </div>
         {hasHistory ? (
           trailExpanded ? (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<ArrowUpIcon className="h-3 w-3" />}
               onClick={() => {
                 setTrailExpanded(false);
                 topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
-              className="inline-flex items-center gap-1.5 text-[12.5px] text-muted transition-colors hover:text-teal"
             >
-              <ArrowUpIcon className="h-3 w-3" />
               Collapse answers
-            </button>
+            </Button>
           ) : (
-            <button type="button" onClick={() => setTrailExpanded(true)} className="text-[12.5px] text-teal hover:brightness-110">
+            <Button variant="outline" size="sm" onClick={() => setTrailExpanded(true)}>
               Show {answered.length} answer{answered.length === 1 ? '' : 's'}
-            </button>
+            </Button>
           )
         ) : null}
       </div>
@@ -148,7 +150,7 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
       {trailExpanded && hasHistory ? (
         <ol className="mt-5 space-y-3">
           {answered.map((entry, index) => (
-            <li key={entry.id}>
+            <li key={entry.id} className="rise" style={{ '--i': Math.min(index, 4) } as React.CSSProperties}>
               <AnsweredCard answer={entry.answer} index={index + 1} />
             </li>
           ))}
@@ -161,9 +163,9 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
             <AlertIcon className="mt-[2px] h-[14px] w-[14px] shrink-0 text-amber" />
             <div className="min-w-0">
               <p className="text-[14px] text-ink">That answer could not be built from the current data.</p>
-              <button type="button" onClick={() => handleAsk(errorId)} className="chip mt-2.5">
+              <Button variant="secondary" size="sm" onClick={() => handleAsk(errorId)} className="mt-2.5">
                 Try again
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -180,13 +182,13 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
                 disabled={pendingId !== null}
                 onClick={() => handleAsk(q.id)}
                 aria-busy={pendingId === q.id}
-                className="group flex min-h-[68px] items-center justify-between gap-3 rounded-[6px] border border-edge bg-panel px-4 py-3.5 text-left text-[14px] text-ink transition-colors hover:border-teal/50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="lift group flex min-h-[68px] items-center justify-between gap-3 rounded-[6px] border border-edge bg-panel px-4 py-3.5 text-left text-[14px] text-ink disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span>{q.label}</span>
                 {pendingId === q.id ? (
                   <SpinnerIcon className="h-3.5 w-3.5 shrink-0 text-teal" />
                 ) : (
-                  <ChevronIcon className="h-3.5 w-3.5 shrink-0 -rotate-90 text-faint transition-colors group-hover:text-teal" />
+                  <ChevronIcon className="h-3.5 w-3.5 shrink-0 -rotate-90 text-faint transition-[color,transform] duration-300 group-hover:translate-x-1 group-hover:text-teal" />
                 )}
               </button>
             ))}
@@ -216,23 +218,24 @@ function AnsweredCard({ answer, index }: { answer: QuestionAnswer; index: number
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] text-faint transition-colors hover:text-teal"
+          aria-controls={`numbers-${index}`}
+          className="mt-3 inline-flex min-h-[32px] items-center gap-1.5 text-[13px] text-faint transition-colors hover:text-teal"
         >
-          <ChevronIcon className={`h-3 w-3 transition-transform duration-150 ${expanded ? 'rotate-180' : ''}`} />
+          <ChevronIcon className={`h-3 w-3 transition-transform duration-300 ease-out ${expanded ? 'rotate-180' : ''}`} />
           {expanded ? 'Hide the numbers' : 'Show the numbers'}
         </button>
       ) : null}
 
-      {expanded ? (
+      <Collapse open={expanded} id={`numbers-${index}`}>
         <dl className="mt-3 grid gap-x-8 border-t border-edge-soft pt-3 sm:grid-cols-2">
           {answer.dataUsed.map((point) => (
             <div key={point.label} className="flex items-baseline justify-between gap-4 py-1">
-              <dt className="text-[12.5px] text-muted">{point.label}</dt>
-              <dd className="tnum text-[12.5px] text-ink">{point.value}</dd>
+              <dt className="text-[13px] text-muted">{point.label}</dt>
+              <dd className="tnum text-[13px] text-ink">{point.value}</dd>
             </div>
           ))}
         </dl>
-      ) : null}
+      </Collapse>
     </div>
   );
 }
@@ -291,7 +294,7 @@ function DiscoveryFooter({ pool, currentAssetId }: { pool: AssetSnapshot[] | nul
             onClick={() => recordDiscoveryClick(coin.symbol)}
             className="flex items-baseline justify-between gap-3 rounded-[6px] border border-edge bg-panel px-4 py-3.5 transition-colors hover:border-teal/50"
           >
-            <span className="ident text-[13.5px] text-ink">{coin.symbol}</span>
+            <span className="ident text-[14px] text-ink">{coin.symbol}</span>
             <span className={`tnum text-[13px] ${changeColor(coin.percentChange24h)}`}>{formatPercent(coin.percentChange24h)} 24h</span>
           </a>
         ))}

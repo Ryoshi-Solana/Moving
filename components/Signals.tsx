@@ -30,13 +30,13 @@ export function MoveProfile({ asset }: { asset: AssetSnapshot }) {
       <h2 id="move-profile" className="text-[15px] font-semibold text-ink">
         Move profile
       </h2>
-      <p className="mt-1 text-[12.5px] text-faint">Price change over each window, measured back from the latest quote.</p>
+      <p className="mt-1 text-[13px] text-faint">Price change over each window, measured back from the latest quote.</p>
       <dl className="mt-5 space-y-3">
         {windows.map((w) => {
           const pct = w.value === null ? 0 : (Math.abs(w.value) / max) * 50;
           return (
             <div key={w.label} className="grid grid-cols-[40px_1fr_72px] items-center gap-3">
-              <dt className="tnum text-[12.5px] text-muted">{w.label}</dt>
+              <dt className="tnum text-[13px] text-muted">{w.label}</dt>
               <dd className="relative h-[14px]" aria-hidden="true">
                 <span className="absolute inset-y-0 left-1/2 w-px bg-edge-strong" />
                 {w.value !== null ? (
@@ -131,7 +131,7 @@ function Gauge({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[13.5px] text-ink">{label}</span>
+        <span className="text-[14px] text-ink">{label}</span>
         <span className={`tnum text-[13px] ${value === null ? 'text-faint' : 'text-ink'}`}>{display}</span>
       </div>
       <div className="relative mt-2.5 h-[6px] rounded-full bg-raised" role="presentation">
@@ -153,7 +153,7 @@ function Gauge({
         {marks
           .filter((m) => m.label)
           .map((m) => (
-            <span key={m.at} className="absolute -translate-x-1/2 text-[10.5px] text-faint" style={{ left: `${pos(m.at)}%` }}>
+            <span key={m.at} className="absolute -translate-x-1/2 text-[11px] text-faint" style={{ left: `${pos(m.at)}%` }}>
               {m.label}
             </span>
           ))}
