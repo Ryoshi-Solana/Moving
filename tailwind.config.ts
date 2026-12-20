@@ -15,17 +15,17 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: '#0B0C0C',
-        surface: '#121414',
-        raised: '#1A1D1D',
-        overlay: '#212525',
+        canvas: '#0a0a12',
+        surface: '#11111c',
+        raised: '#191927',
+        overlay: '#222234',
         line: 'rgba(255, 255, 255, 0.07)',
         'line-strong': 'rgba(255, 255, 255, 0.12)',
-        ink: '#F1F0EC',
-        'ink-2': '#B4B6B1',
-        'ink-3': '#8F938E',
-        accent: '#3FE0CF',
-        'accent-ink': '#03211E',
+        ink: '#f3f2f8',
+        'ink-2': '#b9b8cb',
+        'ink-3': '#9392a8',
+        accent: '#a18bff',
+        'accent-ink': '#14102e',
         pos: '#45D68F',
         neg: '#F2707A',
         caution: '#E9B44C'

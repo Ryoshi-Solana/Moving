@@ -14,7 +14,7 @@ import type { AnalyzeResponse, ApiErrorBody, HistoryRange, HistoryResponse } fro
 type Side = 'a' | 'b';
 type Load = { status: 'empty' } | { status: 'loading'; q: string } | { status: 'done'; q: string; data: AnalyzeResponse } | { status: 'error'; q: string; message: string };
 
-const COLORS: Record<Side, string> = { a: '#F1F0EC', b: '#3FE0CF' };
+const COLORS: Record<Side, string> = { a: '#f3f2f8', b: '#a18bff' };
 
 /**
  * Two dossiers reduced to the same rows. Data-quality differences are listed

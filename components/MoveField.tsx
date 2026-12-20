@@ -13,7 +13,7 @@ const X_TICKS = [-20, -5, 0, 5, 20];
 const Y_TICKS = [-50, 0, 100, 400];
 const POS = '#45D68F';
 const NEG = '#F2707A';
-const FLAT = '#8F938E';
+const FLAT = '#9392a8';
 
 /** Signed square-root scale: keeps outliers on the chart without hiding small moves. */
 function sroot(v: number, limit: number): number {
@@ -194,7 +194,7 @@ export function MoveField({ points, asOf, activeId, onPick }: Props) {
             return (
               <g key={p.id}>
                 <circle cx={x} cy={y} r={r} fill={color} fillOpacity={dim ? 0.18 : 0.5} stroke={color} strokeOpacity={dim ? 0.3 : 0.9} strokeWidth={0.8} />
-                {isActive ? <circle cx={x} cy={y} r={r + 5} fill="none" stroke="#3FE0CF" strokeWidth={1.5} /> : null}
+                {isActive ? <circle cx={x} cy={y} r={r + 5} fill="none" stroke="#a18bff" strokeWidth={1.5} /> : null}
                 {labelled.has(p.id) || isActive ? (
                   <text
                     x={x + r + 3}
@@ -202,7 +202,7 @@ export function MoveField({ points, asOf, activeId, onPick }: Props) {
                     className="num fill-ink"
                     style={fs(11)}
                     paintOrder="stroke"
-                    stroke="#121414"
+                    stroke="#11111c"
                     strokeWidth={3 * k}
                     strokeLinejoin="round"
                   >

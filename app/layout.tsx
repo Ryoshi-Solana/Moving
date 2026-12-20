@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono, Instrument_Serif } from 'next/font/google';
 
 import './globals.css';
+import { AlertsRunner } from '@/components/AlertsRunner';
 import { CommandPalette } from '@/components/CommandPalette';
 import { APP } from '@/lib/config';
 
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0B0C0C',
+  themeColor: '#0a0a12',
   width: 'device-width',
   initialScale: 1
 };
@@ -65,6 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         {children}
         <CommandPalette />
+        <AlertsRunner />
       </body>
     </html>
   );

@@ -41,22 +41,22 @@ If a piece of text is a claim, it is editorial. If it is a measurement, it is te
 
 ## Colour
 
-Colour carries meaning, nothing else. Everything else is warm graphite.
+Colour carries meaning, nothing else. Everything else is a blue-black neutral; the one brand hue is ultraviolet.
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| canvas | `#0B0C0C` | page |
-| surface | `#121414` | panels |
-| raised | `#1A1D1D` | popovers, hover |
-| overlay | `#212525` | pressed, selected |
+| canvas | `#0A0A12` | page |
+| surface | `#11111C` | panels |
+| raised | `#191927` | popovers, hover |
+| overlay | `#222234` | pressed, selected |
 | line / line-strong | white at 7% / 12% | 1px hairlines |
-| ink / ink-2 / ink-3 | `#F1F0EC` / `#B4B6B1` / `#8F938E` | text, all ≥ 4.9:1 on every surface |
-| accent | `#3FE0CF` | interactive only: links, focus, selected, primary action |
+| ink / ink-2 / ink-3 | `#F3F2F8` / `#B9B8CB` / `#9392A8` | text, all ≥ 4.9:1 on every surface |
+| accent | `#A18BFF` | interactive only: links, focus, selected, primary action |
 | positive | `#45D68F` | up, supports the reading |
 | negative | `#F2707A` | down, cuts against it |
 | caution | `#E9B44C` | partial data, delayed quotes, withheld history |
 
-Contrast was computed for every text token on every surface (lowest: ink-3 on overlay, 4.96:1).
+Contrast was computed for every text token on every surface (lowest: ink-3 on overlay, 5.14:1; accent on overlay 5.68:1; primary button text 6.69:1).
 
 ## Layout
 
@@ -93,3 +93,24 @@ Contrast was computed for every text token on every surface (lowest: ink-3 on ov
 - No emoji, no gradient text, no glow, no glassmorphism, no stock imagery.
 - No investment advice, no recommendations, no wallet or trading features.
 - Print produces a clean black-on-white dossier with sources and timestamps.
+
+## Logo
+
+An "M" whose last stroke turns into an upward arrow, in dark ink on a violet gradient badge, with a monoline
+wordmark drawn as paths (no font dependency, identical at every size). The mark stays legible at 16px.
+Files: `public/moving-mark.svg`, `moving-logo-clean.svg`, `moving-favicon.svg`, plus rendered PNG/JPG for the
+favicon, token logo and the X banner.
+
+## Bias, levels and alerts
+
+The dossier's second section is the bias: a direction, a score from -100 to +100, the four inputs it is made
+of, the levels that would prove it wrong, and a walk-forward test of the same rule on the same asset. It is the
+site's one opinion, so it is the one claim that always ships with its own track record. Rules:
+
+- The score at day i sees only candles up to day i (tested), so the backtest cannot peek.
+- The comparison is always "calling every single day this direction", never a coin flip.
+- Fewer than eight independent 7-day windows is called out as too few to lean on.
+- If the venue's price does not match the quote, or history is short or stale, no bias is produced at all.
+- Alerts are price levels stored in the browser and checked while a tab is open; the page says so.
+- Share links (`/s/SYMBOL`) carry a generated 1200x630 card built from the same resolver, engine and history
+  gate as the dossier.

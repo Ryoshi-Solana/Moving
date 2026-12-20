@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { buildEvidence } from '@/analysis/evidence';
 import { Button, buttonClass } from '@/components/Button';
 import { BookmarkIcon, CheckIcon, CompareIcon, CopyLinkIcon, LinkIcon, PrintIcon } from '@/components/icons';
+import { Bias } from '@/components/Bias';
 import { PriceChart } from '@/components/PriceChart';
 import { MoveProfile, SignalGauges } from '@/components/Signals';
 import { useWatchlist, watchlist } from '@/components/stores';
@@ -31,6 +32,7 @@ import type { AnalyzeResponse, Driver, EvidenceReport, HistoryRange } from '@/ty
 
 export const DOSSIER_SECTIONS = [
   { id: 'reading', label: 'Reading' },
+  { id: 'bias', label: 'Bias' },
   { id: 'figures', label: 'Figures' },
   { id: 'price', label: 'Price' },
   { id: 'evidence', label: 'Evidence' },
@@ -76,8 +78,12 @@ export function Dossier({
         <Reading data={data} />
       </section>
 
-      <section id="figures" aria-labelledby="figures-title" className="enter pt-16" style={stagger(2)}>
-        <SectionHead id="figures-title" index="02" title="Key figures" aside={<QuoteTime data={data} />} />
+      <section id="bias" aria-labelledby="bias-title" className="pt-16">
+        <Bias asset={asset} source={data.history ?? null} />
+      </section>
+
+      <section id="figures" aria-labelledby="figures-title" className="pt-16">
+        <SectionHead id="figures-title" index="03" title="Key figures" aside={<QuoteTime data={data} />} />
         <Figures data={data} />
       </section>
 
@@ -86,12 +92,12 @@ export function Dossier({
       </section>
 
       <section id="evidence" aria-labelledby="evidence-title" className="pt-16">
-        <SectionHead id="evidence-title" index="04" title="Evidence" aside="What the reading rests on, and what cuts against it" />
+        <SectionHead id="evidence-title" index="05" title="Evidence" aside="What the reading rests on, and what cuts against it" />
         <Evidence evidence={evidence} />
       </section>
 
       <section id="readings" aria-labelledby="readings-title" className="pt-16">
-        <SectionHead id="readings-title" index="05" title="Signal readings" aside="The engine's inputs, on its own thresholds" />
+        <SectionHead id="readings-title" index="06" title="Signal readings" aside="The engine's inputs, on its own thresholds" />
         <div className="grid grid-cols-1 gap-px border-b border-line bg-line md:grid-cols-3">
           <div className="bg-canvas py-6 md:pr-8">
             <MoveProfile asset={asset} />
@@ -106,7 +112,7 @@ export function Dossier({
       </section>
 
       <section id="sources" aria-labelledby="sources-title" className="pt-16">
-        <SectionHead id="sources-title" index="06" title="Sources and data used" />
+        <SectionHead id="sources-title" index="07" title="Sources and data used" />
         <Sources data={data} />
       </section>
 
@@ -129,12 +135,15 @@ function DossierHeader({ data, query }: { data: AnalyzeResponse; query: string }
   const contract = asset.primaryContract;
 
   async function copyLink() {
+    // The /s/ form carries the preview card when pasted into X, Telegram or Discord.
+    const range = new URLSearchParams(window.location.search).get('range');
+    const url = `${window.location.origin}/s/${encodeURIComponent(query)}${range ? `?range=${encodeURIComponent(range)}` : ''}`;
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(url);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt('Copy this link', window.location.href);
+      window.prompt('Copy this link', url);
     }
   }
 

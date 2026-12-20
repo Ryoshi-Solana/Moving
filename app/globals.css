@@ -9,7 +9,7 @@
   --dur-press: 120ms;
   --dur-state: 220ms;
   --dur-enter: 420ms;
-  --accent: #3fe0cf;
+  --accent: #a18bff;
   --line: rgba(255, 255, 255, 0.07);
   --line-strong: rgba(255, 255, 255, 0.12);
   --masthead-h: 64px;
@@ -41,7 +41,7 @@
   }
 
   ::selection {
-    background: rgba(63, 224, 207, 0.28);
+    background: rgba(161, 139, 255, 0.28);
     color: #fff;
   }
 
@@ -173,38 +173,38 @@
 
   /* Primary: the one solid accent surface on a screen. */
   .btn-primary {
-    color: #03211e;
-    background: #3fe0cf;
+    color: #14102e;
+    background: #a18bff;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   }
 
   /* Disabled primary stays legible as an action, just inactive. */
   .btn-primary:disabled,
   .btn-primary[aria-disabled='true'] {
-    color: #b4b6b1;
-    background: #212525;
+    color: #b9b8cb;
+    background: #222234;
     border-color: rgba(255, 255, 255, 0.12);
     box-shadow: none;
   }
 
   .btn-outline {
-    color: #3fe0cf;
-    border-color: rgba(63, 224, 207, 0.45);
+    color: #a18bff;
+    border-color: rgba(161, 139, 255, 0.45);
   }
 
   .btn-secondary {
-    color: #f1f0ec;
-    background: #1a1d1d;
+    color: #f3f2f8;
+    background: #191927;
     border-color: rgba(255, 255, 255, 0.12);
   }
 
   .btn-ghost {
-    color: #b4b6b1;
+    color: #b9b8cb;
   }
 
   .btn[aria-pressed='true'] {
-    color: #3fe0cf;
-    border-color: rgba(63, 224, 207, 0.45);
+    color: #a18bff;
+    border-color: rgba(161, 139, 255, 0.45);
   }
 
   .btn[data-loading='true'] {
@@ -213,21 +213,21 @@
 
   @media (hover: hover) {
     .btn-primary:hover:not(:disabled):not([aria-disabled='true']) {
-      background: #63e8da;
+      background: #b7a6ff;
     }
 
     .btn-outline:hover {
-      background: rgba(63, 224, 207, 0.08);
-      border-color: #3fe0cf;
+      background: rgba(161, 139, 255, 0.08);
+      border-color: #a18bff;
     }
 
     .btn-secondary:hover:not(:disabled) {
-      background: #212525;
+      background: #222234;
       border-color: rgba(255, 255, 255, 0.2);
     }
 
     .btn-ghost:hover:not(:disabled) {
-      color: #f1f0ec;
+      color: #f3f2f8;
       background: rgba(255, 255, 255, 0.05);
     }
 
@@ -266,9 +266,9 @@
 
   /* Text link: accent, underline drawn on hover. */
   .link {
-    color: #3fe0cf;
+    color: #a18bff;
     text-decoration-line: underline;
-    text-decoration-color: rgba(63, 224, 207, 0);
+    text-decoration-color: rgba(161, 139, 255, 0);
     text-underline-offset: 4px;
     text-decoration-thickness: 1px;
     transition: text-decoration-color var(--dur-state) var(--ease);
@@ -308,7 +308,7 @@
   }
 
   .search-field:focus-within {
-    border-color: rgba(63, 224, 207, 0.7);
+    border-color: rgba(161, 139, 255, 0.7);
   }
 
   /* Segmented control with a sliding indicator (chart range, screens). */
@@ -322,7 +322,7 @@
     bottom: 3px;
     left: 0;
     border-radius: 4px;
-    background: #212525;
+    background: #222234;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
     transition:
       transform var(--dur-state) var(--ease),
@@ -462,12 +462,12 @@
 
   @keyframes masthead-solid {
     from {
-      background-color: rgba(11, 12, 12, 0.6);
+      background-color: rgba(10, 10, 18, 0.6);
       border-color: rgba(255, 255, 255, 0);
     }
 
     to {
-      background-color: rgba(11, 12, 12, 0.94);
+      background-color: rgba(10, 10, 18, 0.94);
       border-color: rgba(255, 255, 255, 0.07);
     }
   }

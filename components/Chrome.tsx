@@ -54,7 +54,7 @@ export function Footer() {
     <footer className="border-t border-line">
       <div className="mx-auto grid max-w-shell gap-8 px-5 py-12 sm:px-8 md:grid-cols-12">
         <div className="md:col-span-7">
-          <Image src="/moving-logo-clean.svg" alt="MOVING" width={120} height={28} className="h-6 w-auto" />
+          <Image src="/moving-logo-clean.svg" alt="MOVING" width={210} height={38} className="h-6 w-auto" />
           <p className="mt-4 max-w-[60ch] text-13 text-ink-3">
             Quotes from CoinMarketCap and DexScreener. Price history from Coinbase Exchange and GeckoTerminal, shown only
             when the venue&apos;s latest price matches the quote. {APP.disclaimer}

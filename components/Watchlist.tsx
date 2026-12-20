@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/Button';
 import { CloseIcon } from '@/components/icons';
-import { useWatchlist, watchlist } from '@/components/stores';
+import { alerts as alertStore, useAlerts, useWatchlist, watchlist } from '@/components/stores';
 import { changeColor, TONE_RULE } from '@/components/ui';
 import { formatPercent, formatPrice } from '@/lib/format';
 import { describeChanges } from '@/lib/watchlist';
@@ -179,6 +179,50 @@ export function Watchlist({ onPick }: { onPick: (query: string) => void }) {
           ) : null}
         </>
       )}
+      <AlertList />
     </section>
   );
 }
+
+function AlertList() {
+  const list = useAlerts();
+  if (list.length === 0) return null;
+  const waiting = list.filter((a) => a.triggeredAt === null);
+  const done = list.filter((a) => a.triggeredAt !== null);
+  const when = (iso: string) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return (
+    <div className="mt-12" aria-labelledby="alerts-title" role="group">
+      <h3 id="alerts-title" className="text-16 font-medium text-ink">Price alerts</h3>
+      <p className="mt-1 text-13 text-ink-3">Checked every minute while a MOVING tab is open in this browser. Close every tab and nothing is checked.</p>
+      <ul className="mt-4 divide-y divide-line border-y border-line">
+        {[...waiting, ...done].map((a) => (
+          <li key={a.id} className="flex items-center gap-2">
+            <div className="min-w-0 flex-1 py-3">
+              <p className="text-14 text-ink">
+                {a.symbol} {a.direction === 'above' ? 'rises to' : 'falls to'} <span className="num">{formatPrice(a.level)}</span>
+                <span className="ml-2 text-ink-3">{a.label.toLowerCase()}</span>
+              </p>
+              <p className="text-13 text-ink-3">
+                {a.triggeredAt ? `Reached ${when(a.triggeredAt)} at ${formatPrice(a.triggeredPrice)}` : `Set ${when(a.createdAt)}`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => alertStore.remove(a.id)}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-ink-3 transition-colors duration-state hover:text-ink"
+              aria-label={`Remove the ${a.symbol} alert at ${formatPrice(a.level)}`}
+            >
+              <CloseIcon className="h-4 w-4" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {done.length > 1 ? (
+        <button type="button" onClick={() => alertStore.clearTriggered()} className="link mt-3 inline-flex min-h-[44px] items-center text-14">
+          Clear reached alerts
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
