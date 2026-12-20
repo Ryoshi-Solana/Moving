@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { HISTORY_RANGES, historyQuery, summarizeCandles } from '@/lib/history';
 import { formatCompactUsd, formatPercent, formatPrice } from '@/lib/format';
@@ -21,6 +21,14 @@ type State = { status: 'loading' } | { status: 'done'; data: HistoryResponse } |
  */
 export function PriceChart({ source, refPrice, symbol }: { source: HistorySource | null; refPrice: number | null; symbol: string }) {
   const [range, setRange] = useState<HistoryRange>('7D');
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+
+  // Measure the active tab so the pill can slide to it.
+  useLayoutEffect(() => {
+    const active = tabsRef.current?.querySelector<HTMLElement>(`[data-range="${range}"]`);
+    if (active) setPill({ left: active.offsetLeft, width: active.offsetWidth });
+  }, [range]);
   const [state, setState] = useState<State>({ status: 'loading' });
   const [cursor, setCursor] = useState<number | null>(null);
   const [k, setK] = useState(1);
@@ -106,17 +114,33 @@ export function PriceChart({ source, refPrice, symbol }: { source: HistorySource
             </span>
           ) : null}
         </div>
-        <div role="tablist" aria-label="Chart range" className="flex rounded-[6px] border border-edge p-0.5">
+        <div
+          ref={tabsRef}
+          role="tablist"
+          aria-label="Chart range"
+          className="relative flex rounded-[6px] border border-edge p-0.5"
+          onKeyDown={(event) => {
+            const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+            if (!step || !source) return;
+            event.preventDefault();
+            const next = HISTORY_RANGES[(HISTORY_RANGES.indexOf(range) + step + HISTORY_RANGES.length) % HISTORY_RANGES.length];
+            setRange(next);
+            tabsRef.current?.querySelector<HTMLButtonElement>(`[data-range="${next}"]`)?.focus();
+          }}
+        >
+          <span aria-hidden="true" className="tab-pill" style={pill ? { width: pill.width, transform: `translateX(${pill.left}px)` } : { opacity: 0 }} />
           {HISTORY_RANGES.map((r) => (
             <button
               key={r}
               role="tab"
               type="button"
+              data-range={r}
               aria-selected={r === range}
+              tabIndex={r === range ? 0 : -1}
               disabled={!source}
               onClick={() => setRange(r)}
-              className={`tnum min-h-[30px] rounded-[4px] px-3 text-[12px] transition-colors ${
-                r === range ? 'bg-raised text-ink' : 'text-faint hover:text-ink'
+              className={`tnum relative z-10 min-h-[32px] rounded-[4px] px-3.5 text-[13px] transition-colors duration-200 ${
+                r === range ? 'text-ink' : 'text-faint hover:text-ink'
               } disabled:cursor-not-allowed`}
             >
               {r}
@@ -219,7 +243,7 @@ export function PriceChart({ source, refPrice, symbol }: { source: HistorySource
                 >
                   <div className="tnum text-faint">{formatTime(active.t, range, true)}</div>
                   <div className="tnum mt-1 text-[14px] text-ink">{formatPrice(active.c)}</div>
-                  <div className="tnum mt-1 grid grid-cols-[auto_auto] gap-x-3 text-[11.5px]">
+                  <div className="tnum mt-1 grid grid-cols-[auto_auto] gap-x-3 text-[12px]">
                     <span className="text-faint">High</span>
                     <span className="text-muted">{formatPrice(active.h)}</span>
                     <span className="text-faint">Low</span>

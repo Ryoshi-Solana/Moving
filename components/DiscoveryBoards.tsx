@@ -1,6 +1,7 @@
 'use client';
 
 import { formatPercent } from '@/lib/format';
+import { Reveal } from '@/components/Reveal';
 import { changeColor } from '@/components/ui';
 import type { DiscoveryBoard } from '@/types';
 
@@ -28,8 +29,8 @@ export function DiscoveryBoards({
 
   return (
     <div className="grid gap-px overflow-hidden rounded-[6px] border border-edge bg-edge md:grid-cols-2">
-      {(boards ?? PLACEHOLDER).map((board) => (
-        <section key={board.key} className="flex flex-col bg-panel px-5 py-5 sm:px-6" aria-labelledby={`board-${board.key}`}>
+      {(boards ?? PLACEHOLDER).map((board, boardIndex) => (
+        <Reveal key={board.key} as="section" labelledBy={`board-${board.key}`} index={boardIndex % 2} className="flex flex-col bg-panel px-5 py-5 sm:px-6">
           <h3 id={`board-${board.key}`} className="text-[17px] font-semibold tracking-tight text-ink">
             {board.title}
           </h3>
@@ -52,9 +53,9 @@ export function DiscoveryBoards({
                   <button
                     type="button"
                     onClick={() => onPick(entry.symbol)}
-                    className="group grid w-full grid-cols-[64px_1fr_auto] items-center gap-3 py-2.5 text-left"
+                    className="group -mx-2 grid w-[calc(100%+1rem)] grid-cols-[64px_1fr_auto] items-center gap-3 rounded-[4px] px-2 py-2.5 text-left transition-colors duration-200 hover:bg-teal/[0.05] active:bg-teal/[0.09]"
                   >
-                    <span className="ident truncate text-[13px] text-ink group-hover:text-teal">{entry.symbol}</span>
+                    <span className="ident truncate text-[13px] text-ink transition-colors group-hover:text-teal">{entry.symbol}</span>
                     <span className="min-w-0 truncate text-[13px] text-muted">{entry.reason}</span>
                     <span className={`tnum text-[13px] ${changeColor(entry.priceChange24h)}`}>{formatPercent(entry.priceChange24h)}</span>
                   </button>
@@ -62,7 +63,7 @@ export function DiscoveryBoards({
               ))}
             </ol>
           )}
-        </section>
+        </Reveal>
       ))}
     </div>
   );

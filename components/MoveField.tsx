@@ -192,7 +192,7 @@ export function MoveField({ points, asOf, activeId, onPick }: Props) {
 
         {hovered ? (
           <div
-            className="pointer-events-none absolute z-10 min-w-[150px] -translate-x-1/2 rounded-[6px] border border-edge-strong bg-raised/95 px-3 py-2 text-[12.5px] shadow-lg backdrop-blur"
+            className="pointer-events-none absolute z-10 min-w-[150px] -translate-x-1/2 rounded-[6px] border border-edge-strong bg-raised/95 px-3 py-2 text-[13px] shadow-lg backdrop-blur"
             style={{ left: `${(hovered.x / W) * 100}%`, top: `calc(${(hovered.y / H) * 100}% + 14px)` }}
           >
             <div className="flex items-baseline justify-between gap-3">

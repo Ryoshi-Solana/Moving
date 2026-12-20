@@ -25,6 +25,11 @@ import { changeColor, Metric, TONE_RULE, TONE_TEXT } from '@/components/ui';
 import { useMarketContext } from '@/components/useMarketFeeds';
 import type { AnalyzeResponse, Driver, DriverTone, EvidenceReport } from '@/types';
 
+/** Stagger index for the dossier's entrance cascade. */
+function rise(i: number): React.CSSProperties {
+  return { '--i': i } as React.CSSProperties;
+}
+
 /**
  * The investigation dossier. Reading order: who → what the market says right
  * now → the diagnosis (the answer) → the evidence behind it → what it cannot
@@ -36,18 +41,28 @@ export function AnalysisReport({ data }: { data: AnalyzeResponse }) {
   const evidence = useMemo(() => buildEvidence(asset, analysis), [asset, analysis]);
 
   return (
-    <article className="animate-fade-up" aria-labelledby="dossier-title">
-      <DossierHeader data={data} />
-      <SnapshotStrip data={data} />
+    <article aria-labelledby="dossier-title">
+      <div className="rise" style={rise(0)}>
+        <DossierHeader data={data} />
+      </div>
+      <div className="rise" style={rise(1)}>
+        <SnapshotStrip data={data} />
+      </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">
-          <Diagnosis data={data} />
-          <PriceChart source={data.history ?? null} refPrice={asset.price} symbol={asset.symbol} />
-          <EvidenceLedger evidence={evidence} />
+          <div className="rise" style={rise(2)}>
+            <Diagnosis data={data} />
+          </div>
+          <div className="rise" style={rise(3)}>
+            <PriceChart source={data.history ?? null} refPrice={asset.price} symbol={asset.symbol} />
+          </div>
+          <div className="rise" style={rise(4)}>
+            <EvidenceLedger evidence={evidence} />
+          </div>
         </div>
 
-        <aside className="space-y-5 lg:sticky lg:top-20 lg:self-start" aria-label="Supporting readings">
+        <aside className="rise space-y-5 lg:sticky lg:top-20 lg:self-start" style={rise(3)} aria-label="Supporting readings">
           <MoveProfile asset={asset} />
           <MarketContextPanel data={data} />
           <SignalGauges signals={analysis.signals} />
@@ -93,14 +108,14 @@ function DossierHeader({ data }: { data: AnalyzeResponse }) {
                   href={contract.explorerUrl}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="ident inline-flex items-center gap-1.5 text-[12.5px] text-faint transition-colors hover:text-teal"
+                  className="ident inline-flex items-center gap-1.5 text-[13px] text-faint transition-colors hover:text-teal"
                   title={contract.address}
                 >
                   {truncateMiddle(contract.address, 6, 4)}
                   <LinkIcon className="h-3 w-3" />
                 </a>
               ) : (
-                <span className="ident text-[12.5px] text-faint" title={contract.address}>
+                <span className="ident text-[13px] text-faint" title={contract.address}>
                   {truncateMiddle(contract.address, 6, 4)}
                 </span>
               )
@@ -116,7 +131,7 @@ function DossierHeader({ data }: { data: AnalyzeResponse }) {
 
       <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
         <FreshnessBadge freshness={freshness} />
-        <span className="text-[12.5px] text-faint">
+        <span className="text-[13px] text-faint">
           {source}
           {asset.lastUpdated ? `, quoted ${relativeTime(asset.lastUpdated)}` : ''}
         </span>
@@ -134,7 +149,7 @@ const FRESHNESS_DOT: Record<Freshness, string> = {
 
 function FreshnessBadge({ freshness }: { freshness: Freshness }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-edge px-3 py-1 text-[12.5px] text-muted">
+    <span className="inline-flex items-center gap-2 rounded-full border border-edge px-3 py-1 text-[13px] text-muted">
       <span aria-hidden="true" className={`h-[7px] w-[7px] rounded-full ${FRESHNESS_DOT[freshness]} ${freshness === 'fresh' ? 'animate-breathe' : ''}`} />
       {FRESHNESS_COPY[freshness]}
     </span>
@@ -213,12 +228,12 @@ function Diagnosis({ data }: { data: AnalyzeResponse }) {
         <h2 id="why-moving" className="text-[15px] font-semibold text-ink">
           Why is it moving?
         </h2>
-        <span className={`text-[12.5px] ${confidence.className}`}>{confidence.text}</span>
+        <span className={`text-[13px] ${confidence.className}`}>{confidence.text}</span>
       </header>
 
       <div className="relative px-5 py-7 sm:px-7 sm:py-8">
         <span className={`absolute left-0 top-0 h-full w-[3px] ${TONE_RULE[analysis.primary.tone]}`} aria-hidden="true" />
-        <p className="text-[12.5px] text-faint">Primary reading from the data</p>
+        <p className="text-[13px] text-faint">Primary reading from the data</p>
         <h3 className={`wide mt-2 text-[28px] font-semibold leading-[1.05] tracking-display sm:text-[40px] ${TONE_TEXT[analysis.primary.tone]}`}>
           {analysis.primary.title}
         </h3>
@@ -249,10 +264,10 @@ function SupportingRead({ role, driver }: { role: string; driver: Driver }) {
     <div className="bg-panel px-5 py-5 sm:px-7">
       <div className="flex items-center gap-2">
         <Dot tone={driver.tone} />
-        <span className="text-[12.5px] text-faint">{role}</span>
+        <span className="text-[13px] text-faint">{role}</span>
       </div>
-      <h4 className={`mt-2 text-[16.5px] font-semibold tracking-tight ${TONE_TEXT[driver.tone]}`}>{driver.title}</h4>
-      <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{driver.explanation}</p>
+      <h4 className={`mt-2 text-[17px] font-semibold tracking-tight ${TONE_TEXT[driver.tone]}`}>{driver.title}</h4>
+      <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{driver.explanation}</p>
     </div>
   );
 }
@@ -273,8 +288,8 @@ function EvidenceLedger({ evidence }: { evidence: EvidenceReport }) {
       </header>
 
       <div className="px-5 py-5 sm:px-7">
-        <h3 className="text-[13.5px] font-medium text-ink">Observed</h3>
-        <p className="mt-0.5 text-[12.5px] text-faint">Reported by the data provider. No interpretation.</p>
+        <h3 className="text-[14px] font-medium text-ink">Observed</h3>
+        <p className="mt-0.5 text-[13px] text-faint">Reported by the data provider. No interpretation.</p>
         <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
           {evidence.observed.map((fact) => (
             <div key={fact.label} className="min-w-0">
@@ -292,26 +307,26 @@ function EvidenceLedger({ evidence }: { evidence: EvidenceReport }) {
 
       <div className="grid gap-px border-t border-edge bg-edge md:grid-cols-2">
         <div className="bg-panel px-5 py-5 sm:px-7">
-          <h3 className="text-[13.5px] font-medium text-ink">What would change this reading</h3>
-          <p className="mt-0.5 text-[12.5px] text-faint">Interpretation, not a forecast.</p>
-          <p className="mt-2.5 text-[13.5px] leading-relaxed text-muted">{evidence.invalidation}</p>
-          <h3 className="mt-5 text-[13.5px] font-medium text-ink">Worth re-checking</h3>
+          <h3 className="text-[14px] font-medium text-ink">What would change this reading</h3>
+          <p className="mt-0.5 text-[13px] text-faint">Interpretation, not a forecast.</p>
+          <p className="mt-2.5 text-[14px] leading-relaxed text-muted">{evidence.invalidation}</p>
+          <h3 className="mt-5 text-[14px] font-medium text-ink">Worth re-checking</h3>
           <ul className="mt-2 space-y-1.5">
             {evidence.watchNext.map((item) => (
-              <li key={item} className="text-[13.5px] leading-relaxed text-muted">
+              <li key={item} className="text-[14px] leading-relaxed text-muted">
                 {item}
               </li>
             ))}
           </ul>
         </div>
         <div className="bg-sunken px-5 py-5 sm:px-7">
-          <h3 className="text-[13.5px] font-medium text-ink">Outside the data</h3>
-          <p className="mt-0.5 text-[12.5px] text-faint">
+          <h3 className="text-[14px] font-medium text-ink">Outside the data</h3>
+          <p className="mt-0.5 text-[13px] text-faint">
             Market data cannot show these. If one of them is the real cause, this analysis will not see it.
           </p>
           <ul className="mt-2.5 space-y-1.5">
             {evidence.outsideData.map((item) => (
-              <li key={item} className="flex gap-2.5 text-[13.5px] leading-relaxed text-muted">
+              <li key={item} className="flex gap-2.5 text-[14px] leading-relaxed text-muted">
                 <span aria-hidden="true" className="mt-[9px] h-px w-3 shrink-0 bg-faint" />
                 {item}
               </li>
@@ -328,14 +343,14 @@ function ReasonList({ title, items, empty, tone }: { title: string; items: strin
     <div className="bg-panel px-5 py-5 sm:px-7">
       <div className="flex items-center gap-2">
         <Dot tone={tone} />
-        <h3 className="text-[13.5px] font-medium text-ink">{title}</h3>
+        <h3 className="text-[14px] font-medium text-ink">{title}</h3>
       </div>
       {items.length === 0 ? (
-        <p className="mt-2.5 text-[13.5px] text-faint">{empty}</p>
+        <p className="mt-2.5 text-[14px] text-faint">{empty}</p>
       ) : (
         <ul className="mt-2.5 space-y-2.5">
           {items.map((item) => (
-            <li key={item} className="text-[13.5px] leading-relaxed text-muted">
+            <li key={item} className="text-[14px] leading-relaxed text-muted">
               {item}
             </li>
           ))}
@@ -408,7 +423,7 @@ function DataUsed({ data }: { data: AnalyzeResponse }) {
         ) : null}
       </dl>
       {analysis.missing.length > 0 ? (
-        <p className="mt-4 border-t border-edge-soft pt-3 text-[12.5px] leading-relaxed text-amber/90">
+        <p className="mt-4 border-t border-edge-soft pt-3 text-[13px] leading-relaxed text-amber/90">
           Not reported for this asset: {analysis.missing.join(', ')}. The reading uses what remains.
         </p>
       ) : null}
@@ -435,7 +450,7 @@ function Row({ label, value, note, className = 'text-ink' }: { label: string; va
     <div className="flex items-baseline justify-between gap-4 border-b border-edge-soft py-2 last:border-b-0">
       <dt className="text-[13px] text-muted">
         {label}
-        {note ? <span className="block text-[11.5px] text-faint">{note}</span> : null}
+        {note ? <span className="block text-[12px] text-faint">{note}</span> : null}
       </dt>
       <dd className={`tnum shrink-0 text-[13px] ${className}`}>{value}</dd>
     </div>

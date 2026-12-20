@@ -2,7 +2,8 @@
 
 import { forwardRef, useEffect, useId, useRef, useState } from 'react';
 
-import { CloseIcon, ReturnIcon, SearchIcon, SpinnerIcon } from '@/components/icons';
+import { Button } from '@/components/Button';
+import { CloseIcon, ReturnIcon, SearchIcon } from '@/components/icons';
 import type { AssetSuggestion } from '@/types';
 
 const EXAMPLES = ['BTC', 'SOL', 'PEPE', 'BONK'];
@@ -135,29 +136,35 @@ export const CommandSearch = forwardRef<HTMLInputElement, Props>(function Comman
                 onChange('');
                 (inputRef as React.RefObject<HTMLInputElement>)?.current?.focus();
               }}
-              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-[6px] text-faint transition-colors hover:text-ink sm:inline-flex"
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-[6px] text-faint transition-[color,background-color,transform] duration-200 hover:bg-raised hover:text-ink active:scale-90 sm:inline-flex"
               aria-label="Clear search"
             >
               <CloseIcon />
             </button>
           ) : null}
-          <button
+          <Button
             type="submit"
+            size="lg"
+            className="shrink-0"
             disabled={loading || value.trim().length === 0}
-            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-[7px] bg-teal px-4 text-[14px] font-semibold text-void transition-[filter,background-color] duration-150 hover:brightness-110 active:brightness-95 disabled:cursor-not-allowed disabled:bg-raised disabled:text-faint sm:h-14 sm:px-6"
+            loading={loading}
+            icon={<ReturnIcon className="hidden h-4 w-4 sm:block" />}
           >
-            {loading ? <SpinnerIcon className="h-4 w-4" /> : <ReturnIcon className="hidden h-4 w-4 sm:block" />}
             {loading ? 'Investigating' : 'Investigate'}
-          </button>
+          </Button>
         </div>
       </form>
+
+      <p className="sr-only" role="status" aria-live="polite">
+        {showList ? `${suggestions.length} matching assets. Use the arrow keys to browse.` : ''}
+      </p>
 
       {showList ? (
         <ul
           id={listId}
           role="listbox"
           aria-label="Matching assets"
-          className="absolute inset-x-0 top-[calc(100%+6px)] z-30 overflow-hidden rounded-[8px] border border-edge-strong bg-raised py-1 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
+          className="pop-in absolute inset-x-0 top-[calc(100%+6px)] z-30 overflow-hidden rounded-[8px] border border-edge-strong bg-raised py-1 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
         >
           {suggestions.map((s, index) => (
             <li
@@ -170,7 +177,7 @@ export const CommandSearch = forwardRef<HTMLInputElement, Props>(function Comman
                 submit(s.query);
               }}
               onMouseEnter={() => setActive(index)}
-              className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 ${index === active ? 'bg-teal/10' : ''}`}
+              className={`flex cursor-pointer items-center gap-3 border-l-2 px-4 py-2.5 transition-colors duration-150 ${index === active ? 'border-teal bg-teal/10' : 'border-transparent'}`}
             >
               <span className="ident w-16 shrink-0 truncate text-[13px] text-ink">{s.symbol}</span>
               <span className="min-w-0 flex-1 truncate text-[14px] text-muted">{s.name}</span>
@@ -183,19 +190,19 @@ export const CommandSearch = forwardRef<HTMLInputElement, Props>(function Comman
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {showRecent || (recent.length > 0 && !value) ? (
           <>
-            <span className="mr-1 text-[12.5px] text-faint">Recent</span>
+            <span className="mr-1 text-[13px] text-faint">Recent</span>
             {recent.map((q) => (
               <button key={q} type="button" className="chip ident" onClick={() => submit(q)}>
                 {q}
               </button>
             ))}
-            <button type="button" onClick={onClearRecent} className="ml-1 text-[12px] text-faint underline-offset-4 hover:text-ink hover:underline">
+            <button type="button" onClick={onClearRecent} className="link-draw ml-1 pb-0.5 text-[12px] text-faint hover:text-ink">
               Clear
             </button>
           </>
         ) : (
           <>
-            <span className="mr-1 text-[12.5px] text-faint">Try</span>
+            <span className="mr-1 text-[13px] text-faint">Try</span>
             {EXAMPLES.map((q) => (
               <button key={q} type="button" className="chip ident" onClick={() => submit(q)}>
                 {q}

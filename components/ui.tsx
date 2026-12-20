@@ -61,7 +61,7 @@ export function Metric({
         // 17px on mobile: a sub-cent price like $0.0000124 must fit a two-column cell at 320px.
         <span className="tnum truncate text-[17px] font-medium leading-none tracking-tight text-ink sm:text-[21px]">{value}</span>
       )}
-      <span className={`tnum text-[12.5px] leading-none ${sub ? subClass : 'text-transparent'}`}>{sub ?? ' '}</span>
+      <span className={`tnum text-[13px] leading-none ${sub ? subClass : 'text-transparent'}`}>{sub ?? ' '}</span>
     </div>
   );
 }

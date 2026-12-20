@@ -7,6 +7,7 @@ import { CommandSearch } from '@/components/CommandSearch';
 import { DiscoveryBoards } from '@/components/DiscoveryBoards';
 import { Investigation } from '@/components/Investigation';
 import { MoveField } from '@/components/MoveField';
+import { Reveal } from '@/components/Reveal';
 import { AnalyzingState, ErrorNotice } from '@/components/States';
 import { useMarketFeeds } from '@/components/useMarketFeeds';
 import type { AnalyzeResponse, ApiErrorBody } from '@/types';
@@ -138,18 +139,18 @@ export function Workspace() {
     <>
       <section className="mx-auto grid max-w-shell gap-10 px-5 pb-14 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,600px)] lg:items-center lg:gap-14 lg:pb-20">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[13px] text-muted">
+          <p className="rise flex items-center gap-2 text-[13px] text-muted" style={{ '--i': 0 } as React.CSSProperties}>
             <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-lime" />
             Market data from CoinMarketCap and DexScreener
           </p>
-          <h1 className="wide mt-5 text-[44px] font-bold leading-[0.95] tracking-tightest text-ink sm:text-[64px] xl:text-[76px]">
+          <h1 style={{ '--i': 1 } as React.CSSProperties} className="rise wide mt-5 text-[44px] font-bold leading-[0.95] tracking-tightest text-ink sm:text-[64px] xl:text-[76px]">
             Why is this coin moving?
           </h1>
-          <p className="mt-6 max-w-[46ch] text-[17px] leading-relaxed text-muted sm:text-[18px]">
+          <p style={{ '--i': 2 } as React.CSSProperties} className="rise mt-6 max-w-[46ch] text-[17px] leading-relaxed text-muted sm:text-[18px]">
             Search any coin. MOVING reads its price, volume and liquidity, explains what the data shows, and says plainly what
             it can&apos;t see.
           </p>
-          <div className="mt-8">
+          <div className="rise mt-8" style={{ '--i': 3 } as React.CSSProperties}>
             <CommandSearch
               ref={inputRef}
               value={input}
@@ -167,7 +168,7 @@ export function Workspace() {
 
         {/* On small screens the field steps aside once an investigation is open,
             so the dossier sits directly under the search. */}
-        <div className={`surface min-w-0 p-4 sm:p-5 ${status === 'idle' ? '' : 'hidden lg:block'}`}>
+        <div style={{ '--i': 2 } as React.CSSProperties} className={`rise surface min-w-0 p-4 sm:p-5 ${status === 'idle' ? '' : 'hidden lg:block'}`}>
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <h2 className="text-[15px] font-semibold text-ink">Today&apos;s market, by price and volume</h2>
             <span className="hidden text-[12px] text-faint sm:inline">Click any dot to investigate</span>
@@ -197,7 +198,7 @@ export function Workspace() {
       </div>
 
       <section className="mx-auto max-w-shell px-5 py-16 sm:px-8 sm:py-20" aria-labelledby="screens">
-        <div className="max-w-[60ch]">
+        <Reveal className="max-w-[60ch]">
           <h2 id="screens" className="wide text-[28px] font-semibold tracking-display text-ink sm:text-[34px]">
             Worth a closer look
           </h2>
@@ -205,7 +206,7 @@ export function Workspace() {
             Four screens over the top 100 assets by market cap. Each one states its rule, and each row says why it qualified.
             Nothing here is a recommendation.
           </p>
-        </div>
+        </Reveal>
         <div className="mt-8">
           <DiscoveryBoards boards={feeds.data?.boards ?? null} status={feeds.status} onPick={pick} />
         </div>
