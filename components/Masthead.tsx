@@ -32,7 +32,7 @@ export function Masthead() {
           className="flex shrink-0 items-center rounded-[4px]"
           aria-label={`${APP.short} front page`}
         >
-          <Image src="/moving-logo-clean.svg" alt="MOVING" width={148} height={34} priority className="h-7 w-auto sm:h-8" />
+          <Image src="/moving-logo-clean.svg" alt="MOVING" width={210} height={38} priority className="h-7 w-auto sm:h-8" />
         </Link>
 
         <button

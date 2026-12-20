@@ -494,3 +494,98 @@ export interface WatchResponse {
   unavailable: WatchKey[];
   generatedAt: string;
 }
+
+/* ------------------------------------------------------------------ *
+ * Bias signal (lib/signal.ts) and its walk-forward backtest
+ * ------------------------------------------------------------------ */
+
+export type Bias = 'bullish' | 'lean-bullish' | 'neutral' | 'lean-bearish' | 'bearish';
+
+export interface SignalComponent {
+  key: 'trend' | 'momentum' | 'strength' | 'volume';
+  label: string;
+  /** -1 (bearish) … +1 (bullish). */
+  value: number;
+  /** Relative weight before renormalisation. */
+  weight: number;
+  detail: string;
+}
+
+export interface SignalLevels {
+  price: number;
+  /** Lowest low of the last `windowDays` daily candles. */
+  support: number;
+  /** Highest high of the last `windowDays` daily candles. */
+  resistance: number;
+  /** Price ± 2 × ATR(14) on the side that would contradict the bias; null when neutral. */
+  invalidation: number | null;
+  atr: number;
+  atrPct: number;
+  windowDays: number;
+}
+
+export interface SignalReading {
+  /** -100 … +100. */
+  score: number;
+  bias: Bias;
+  label: string;
+  components: SignalComponent[];
+  agreement: { agreeing: number; total: number };
+  stretched: 'overbought' | 'oversold' | null;
+  levels: SignalLevels;
+  /** Unix seconds of the newest daily candle used. */
+  asOf: number;
+}
+
+export interface BacktestBucket {
+  /** Days the rule read this side. */
+  n: number;
+  /** n divided by the horizon: how many non-overlapping windows that is. */
+  effective: number;
+  hitRate: number | null;
+  /** Mean forward return in percent. */
+  avgReturn: number | null;
+}
+
+export interface Backtest {
+  horizonDays: number;
+  days: number;
+  bullish: BacktestBucket;
+  bearish: BacktestBucket;
+  neutral: BacktestBucket;
+  baseline: { upShare: number; avgReturn: number };
+  currentSide: 'bullish' | 'bearish' | 'neutral';
+  /** True when the current side has enough independent windows to mean something. */
+  reliable: boolean;
+}
+
+export type SignalStatus = 'ok' | 'insufficient' | 'mismatch' | 'stale' | 'unavailable';
+
+export interface SignalResponse {
+  status: SignalStatus;
+  venue: string;
+  sourceUrl: string | null;
+  candles: number;
+  reading: SignalReading | null;
+  backtest: Backtest | null;
+  fetchedAt: string;
+}
+
+/* ------------------------------------------------------------------ *
+ * Price-level alerts (browser only)
+ * ------------------------------------------------------------------ */
+
+export interface PriceAlert {
+  id: string;
+  /** Same key space as the watchlist, so /api/watch can price it. */
+  key: WatchKey;
+  symbol: string;
+  name: string;
+  level: number;
+  direction: 'above' | 'below';
+  /** What the level is: "Resistance", "Support", "Invalidation", or "Custom". */
+  label: string;
+  createdAt: string;
+  triggeredAt: string | null;
+  triggeredPrice: number | null;
+}

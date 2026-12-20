@@ -2,8 +2,9 @@
 
 import { useSyncExternalStore } from 'react';
 
+import { addAlert, makeAlert, markTriggered, parseAlerts, removeAlert } from '@/lib/alerts';
 import { addEntry, baselineFrom, parseBaselines, parseWatchlist, removeEntry } from '@/lib/watchlist';
-import type { WatchBaseline, WatchEntry, WatchKey, WatchReading } from '@/types';
+import type { PriceAlert, WatchBaseline, WatchEntry, WatchKey, WatchReading } from '@/types';
 
 /**
  * Tiny external stores shared by the masthead, the palette, the dossier and
@@ -114,6 +115,108 @@ export function useWatchlist(): WatchState {
     () => watchStore.get(),
     () => SERVER_WATCH
   );
+}
+
+/* ---------------- price alerts ---------------- */
+
+const ALERT_KEY = 'moving:alerts';
+const alertStore = createStore<{ ready: boolean; list: PriceAlert[] }>({ ready: false, list: [] });
+const SERVER_ALERTS = { ready: false, list: [] as PriceAlert[] };
+
+function loadAlerts() {
+  if (alertStore.get().ready || typeof window === 'undefined') return;
+  let list: PriceAlert[] = [];
+  try {
+    list = parseAlerts(window.localStorage.getItem(ALERT_KEY));
+  } catch {
+    /* ignore */
+  }
+  alertStore.set({ ready: true, list });
+}
+
+function saveAlerts(list: PriceAlert[]) {
+  alertStore.set({ ready: true, list });
+  try {
+    window.localStorage.setItem(ALERT_KEY, JSON.stringify(list));
+  } catch {
+    /* Storage unavailable: alerts still work for this visit. */
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== ALERT_KEY) return;
+    alertStore.set({ ready: false, list: alertStore.get().list });
+    loadAlerts();
+  });
+}
+
+export const alerts = {
+  /** Returns false when the level is not a valid alert for this price. */
+  add(asset: { key: WatchKey; symbol: string; name: string }, level: number, price: number, label: string): boolean {
+    loadAlerts();
+    const alert = makeAlert(asset, level, price, label, new Date().toISOString());
+    if (!alert) return false;
+    saveAlerts(addAlert(alertStore.get().list, alert));
+    return true;
+  },
+  remove(id: string) {
+    loadAlerts();
+    saveAlerts(removeAlert(alertStore.get().list, id));
+  },
+  clearTriggered() {
+    loadAlerts();
+    saveAlerts(alertStore.get().list.filter((a) => a.triggeredAt === null));
+  },
+  markDue(due: PriceAlert[], prices: Record<string, number | null | undefined>) {
+    loadAlerts();
+    saveAlerts(markTriggered(alertStore.get().list, due, prices, new Date().toISOString()));
+  },
+  list: () => {
+    loadAlerts();
+    return alertStore.get().list;
+  }
+};
+
+export function useAlerts(): PriceAlert[] {
+  return useSyncExternalStore(
+    (cb) => {
+      loadAlerts();
+      return alertStore.subscribe(cb);
+    },
+    () => alertStore.get().list,
+    () => SERVER_ALERTS.list
+  );
+}
+
+/** Asks for notification permission. Must be called from a click. */
+export async function requestNotifications(): Promise<void> {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'default') return;
+  try {
+    await Notification.requestPermission();
+  } catch {
+    /* Some browsers throw instead of resolving; in-page toasts still work. */
+  }
+}
+
+/* ---------------- toasts ---------------- */
+
+export interface Toast {
+  id: number;
+  text: string;
+}
+let toastId = 0;
+const toastStore = createStore<Toast[]>([]);
+export function toast(text: string): void {
+  const id = ++toastId;
+  toastStore.set([...toastStore.get(), { id, text }].slice(-3));
+  if (typeof window !== 'undefined') window.setTimeout(() => dismissToast(id), 12_000);
+}
+export function dismissToast(id: number): void {
+  toastStore.set(toastStore.get().filter((t) => t.id !== id));
+}
+export function useToasts(): Toast[] {
+  return useSyncExternalStore(toastStore.subscribe, toastStore.get, () => []);
 }
 
 /* ---------------- current dossier (for the palette) ---------------- */

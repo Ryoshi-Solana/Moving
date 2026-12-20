@@ -121,7 +121,7 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
         <div>
           <h2 id="follow-up" className="flex items-baseline gap-3">
-            <span className="over">07</span>
+            <span className="over">08</span>
             <span className="text-18 font-medium text-ink">Keep investigating</span>
           </h2>
           <p className="mt-1 text-13 text-ink-3">Questions this data can answer. Each answer shows the numbers it used.</p>

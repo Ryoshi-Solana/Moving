@@ -109,7 +109,7 @@ export function PriceChart({
     <div>
       <SectionHead
         id="price-title"
-        index="03"
+        index="04"
         title="Price history"
         aside={
           summary && data?.status === 'verified' ? (
@@ -190,7 +190,7 @@ export function PriceChart({
                           y={geometry.volTop + geometry.volH * (1 - c.v / geometry.maxVol)}
                           width={geometry.barW}
                           height={(geometry.volH * c.v) / geometry.maxVol}
-                          fill={i === cursor ? '#3FE0CF' : 'rgba(255,255,255,0.16)'}
+                          fill={i === cursor ? '#a18bff' : 'rgba(255,255,255,0.16)'}
                         />
                       ) : null
                     )
@@ -198,7 +198,7 @@ export function PriceChart({
                 {cursor !== null && active ? (
                   <g>
                     <line x1={geometry.x(cursor)} x2={geometry.x(cursor)} y1={PAD.top} y2={H - PAD.bottom} stroke="rgba(241,240,236,0.35)" strokeDasharray="3 3" />
-                    <circle cx={geometry.x(cursor)} cy={geometry.y(active.c)} r={4} fill="#0B0C0C" stroke={stroke} strokeWidth={2} />
+                    <circle cx={geometry.x(cursor)} cy={geometry.y(active.c)} r={4} fill="#0a0a12" stroke={stroke} strokeWidth={2} />
                   </g>
                 ) : null}
                 <text x={PAD.left} y={H - 4} className="fill-ink-3 num" style={{ fontSize: 11 * k }}>

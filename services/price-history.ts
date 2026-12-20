@@ -98,3 +98,54 @@ async function fetchGecko(network: string, pool: string, range: HistoryRange): P
   if (!response.ok) throw new Error(`GeckoTerminal HTTP ${response.status}`);
   return parseGeckoCandles(await response.json());
 }
+
+/* ------------------------------------------------------------------ *
+ * Daily candles for the bias model (one long window, not a chart range)
+ * ------------------------------------------------------------------ */
+
+const DAILY_SECONDS = 86_400;
+const DAILY_COUNT = 300;
+const DAILY_TTL = 900;
+
+/** Up to ~300 daily candles for the same venue the chart uses. Cached 15 minutes. */
+export async function getDailyCandles(source: HistorySource): Promise<Candle[]> {
+  const key =
+    source.provider === 'coinbase'
+      ? `history:cb:${source.product}:daily`
+      : `history:gt:${source.network}:${source.pool}:daily`;
+  return cached(key, DAILY_TTL, () =>
+    source.provider === 'coinbase' ? fetchCoinbaseDaily(source.product) : fetchGeckoDaily(source.network, source.pool)
+  );
+}
+
+export const DAILY_INTERVAL = DAILY_SECONDS;
+
+async function fetchCoinbaseDaily(product: string): Promise<Candle[]> {
+  const end = Math.floor(Date.now() / 1000);
+  const start = end - DAILY_SECONDS * DAILY_COUNT;
+  const url =
+    `https://api.exchange.coinbase.com/products/${encodeURIComponent(product)}/candles` +
+    `?granularity=${DAILY_SECONDS}&start=${new Date(start * 1000).toISOString()}&end=${new Date(end * 1000).toISOString()}`;
+  const response = await fetch(url, {
+    headers: { accept: 'application/json', 'user-agent': USER_AGENT },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    cache: 'no-store'
+  });
+  if (response.status === 404 || response.status === 400) return [];
+  if (!response.ok) throw new Error(`Coinbase HTTP ${response.status}`);
+  return parseCoinbaseCandles(await response.json());
+}
+
+async function fetchGeckoDaily(network: string, pool: string): Promise<Candle[]> {
+  const url =
+    `https://api.geckoterminal.com/api/v2/networks/${encodeURIComponent(network)}/pools/${encodeURIComponent(pool)}` +
+    `/ohlcv/day?aggregate=1&limit=365&currency=usd`;
+  const response = await fetch(url, {
+    headers: { accept: 'application/json;version=20230302', 'user-agent': USER_AGENT },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    cache: 'no-store'
+  });
+  if (response.status === 404) return [];
+  if (!response.ok) throw new Error(`GeckoTerminal HTTP ${response.status}`);
+  return parseGeckoCandles(await response.json());
+}

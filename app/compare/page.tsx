@@ -14,7 +14,7 @@ export default function ComparePage() {
   return (
     <>
       <Masthead />
-      <main id="main">
+      <main id="main" className="min-h-[calc(100svh-64px)]">
         <Compare />
       </main>
       <Footer />

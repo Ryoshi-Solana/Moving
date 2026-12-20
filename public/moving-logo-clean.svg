@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 170" width="740" height="170" role="img" aria-labelledby="title desc">
-  <title id="title">MOVING</title><desc id="desc">A teal and emerald M-shaped upward arrow beside the MOVING wordmark.</desc>
-  <defs>
-    <linearGradient id="ribbon" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#00FF87"/><stop offset=".42" stop-color="#00E5D4"/><stop offset=".72" stop-color="#D9FFF7"/><stop offset="1" stop-color="#FFFFFF"/>
-    </linearGradient>
-    <linearGradient id="side" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00BFA8"/><stop offset="1" stop-color="#063A3A"/></linearGradient>
-    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>
-  </defs>
-  <g transform="translate(8 6) scale(.95)">
-    <path d="M17 124 L48 55 Q55 38 67 55 L88 87 Q94 96 102 87 L143 45 L130 45 L162 13 L156 58 L145 49 L110 91 Q94 111 77 89 L60 66 L43 124 Z" fill="#00E5D4" opacity=".35" filter="url(#glow)" transform="translate(0 3)"/>
-    <path d="M17 124 L48 55 Q55 38 67 55 L88 87 Q94 96 102 87 L143 45 L130 45 L162 13 L156 58 L145 49 L110 91 Q94 111 77 89 L60 66 L43 124 Z" fill="url(#ribbon)" stroke="#B8FFF1" stroke-width="1.5" stroke-linejoin="round"/>
-    <path d="M18 124 L43 124 L60 66 L45 92 Z" fill="url(#side)"/>
-    <path d="M48 55 Q55 38 67 55 L88 87 Q94 96 102 87 L143 45 L130 45 L162 13 L156 58 L145 49 L110 91 Q94 111 77 89 L60 66" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-  <text x="178" y="119" font-family="Montserrat, Arial, Helvetica, sans-serif" font-size="94" font-weight="800" letter-spacing="-3.5" fill="#F6FFFC">MOVING</text>
-  <path d="M299 44 L315 44 L300 59 Z" fill="#00FF87" opacity=".95"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 210 38" width="210" height="38" role="img" aria-label="MOVING"><defs><linearGradient id="g" x1="4" y1="2" x2="32" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#C4B8FF"/><stop offset="1" stop-color="#7B67FF"/></linearGradient></defs><rect width="36" height="36" rx="10" fill="url(#g)"/><path d="M8 27.5V11l8.5 10.5L27 9" fill="none" stroke="#14102E" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 8.5h8v8" fill="none" stroke="#14102E" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(49 6)" fill="none" stroke="#F3F2F8" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"><path d="M0 24V0l11 15L22 0v24"/><ellipse cx="42" cy="12" rx="11" ry="12"/><path d="M62 0l11 24L84 0"/><path d="M93 0v24"/><path d="M102 24V0l22 24V0"/><path d="M153 5.1A11 12 0 1 0 155 12H145"/></g></svg>

@@ -150,9 +150,9 @@ export function CommandPalette() {
         {
           id: 'copy',
           group: 'This dossier',
-          label: 'Copy link to this dossier',
+          label: 'Copy share link (with preview card)',
           icon: <CopyLinkIcon className="h-4 w-4" />,
-          run: () => void navigator.clipboard?.writeText(window.location.href).catch(() => undefined)
+          run: () => void navigator.clipboard?.writeText(`${window.location.origin}/s/${encodeURIComponent(dossier.query)}`).catch(() => undefined)
         },
         { id: 'print', group: 'This dossier', label: 'Print or save as PDF', icon: <PrintIcon className="h-4 w-4" />, run: () => window.setTimeout(() => window.print(), 50) }
       );
