@@ -20,13 +20,15 @@ interface Props {
   onPick: (symbol: string) => void;
 }
 
-function dateline(asOf: string | null | undefined): string | null {
+function dateline(asOf: string | null | undefined): { weekday: string; date: string; time: string } | null {
   if (!asOf) return null;
   const d = new Date(asOf);
   if (Number.isNaN(d.getTime())) return null;
-  const date = d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  return `${date} · quotes as of ${time}`;
+  return {
+    weekday: d.toLocaleDateString([], { weekday: 'long' }),
+    date: d.toLocaleDateString([], { day: 'numeric', month: 'short' }),
+    time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  };
 }
 
 /**
@@ -45,7 +47,15 @@ export const FrontPage = forwardRef<HTMLInputElement, Props>(function FrontPage(
     <>
       <section aria-labelledby="hero-title" className="mx-auto max-w-shell px-5 pb-12 pt-12 sm:px-8 sm:pb-16 sm:pt-20">
         <p className="over enter min-h-[16px]" style={stagger(0)}>
-          {line ?? 'Market briefing'}
+          {line ? (
+            // One line at every width: the weekday only shows where it fits.
+            <>
+              <span className="hidden sm:inline">{line.weekday}, </span>
+              {line.date} · quotes as of {line.time}
+            </>
+          ) : (
+            'Market briefing'
+          )}
         </p>
         <h1 id="hero-title" className="display enter mt-6 max-w-[11ch] text-60 text-ink sm:text-88" style={stagger(1)}>
           Why is this coin <em className="italic text-ink-2">moving?</em>
@@ -80,7 +90,12 @@ export const FrontPage = forwardRef<HTMLInputElement, Props>(function FrontPage(
             </h2>
             <div className="mt-6">
               {feeds.status === 'loading' ? (
-                <div className="skeleton aspect-[640/420] w-full" aria-label="Loading the move field" />
+                <div aria-label="Loading the move field">
+                  <p className="over pb-2" aria-hidden="true">
+                    &nbsp;
+                  </p>
+                  <div className="skeleton aspect-[640/420] w-full" />
+                </div>
               ) : field && field.length > 0 ? (
                 <MoveField points={field} asOf={feeds.data?.asOf ?? null} onPick={onPick} />
               ) : (
@@ -114,7 +129,17 @@ function Pulse({ feeds }: { feeds: Props['feeds'] }) {
   if (global?.btcDominance != null) items.push({ label: 'BTC dominance', value: `${global.btcDominance.toFixed(1)}%`, note: 'Share of total market cap' });
 
   const loading = feeds.status === 'loading' || context === null;
-  if (!loading && items.length === 0) return null;
+
+  if (!loading && items.length === 0) {
+    // Same height as the loaded strip, so an outage does not move the page.
+    return (
+      <section aria-label="Market pulse" className="border-y border-line">
+        <div className="mx-auto flex min-h-[116px] max-w-shell items-center px-5 sm:px-8">
+          <p className="text-14 text-ink-2">Market-wide figures are unavailable right now. Search still works.</p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section aria-label="Market pulse" className="border-y border-line">
@@ -122,9 +147,17 @@ function Pulse({ feeds }: { feeds: Props['feeds'] }) {
         <dl className="flex min-w-max divide-x divide-line px-5 sm:px-8 lg:min-w-0 lg:justify-between">
           {loading && items.length === 0
             ? [0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className="px-6 py-5 first:pl-0">
-                  <div className="skeleton h-3 w-20" />
-                  <div className="skeleton mt-3 h-6 w-24" />
+                <div key={i} className="px-6 py-5 first:pl-0 last:pr-0 lg:flex-1" aria-hidden="true">
+                  {/* Same type classes as the loaded cell, so nothing shifts when data lands. */}
+                  <dt className="over">
+                    <span className="skeleton inline-block h-3 w-20 align-middle" />
+                  </dt>
+                  <dd className="num mt-2 text-24">
+                    <span className="skeleton inline-block h-6 w-24 align-middle" />
+                  </dd>
+                  <dd className="mt-1 text-13">
+                    <span className="skeleton inline-block h-3 w-28 align-middle" />
+                  </dd>
                 </div>
               ))
             : items.map((item) => (
