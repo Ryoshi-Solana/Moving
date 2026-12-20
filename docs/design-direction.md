@@ -73,7 +73,7 @@ Contrast was computed for every text token on every surface (lowest: ink-3 on ov
 
 - Transform and opacity only. One easing (`cubic-bezier(.2,.8,.2,1)`), three durations:
   120ms (press), 220ms (state), 420ms (entrance).
-- Entrances are a 12px rise with fade, staggered 60ms, only on first paint of a view.
+- Entrances are a 12px rise with fade, staggered 60ms, only on first paint of a view. The front-page headline, dateline and lede are never animated: they are the largest paint and must be visible in the first frame.
 - Front page ↔ dossier uses the View Transitions API where supported (the masthead search
   morphs, the content cross-fades). Without support, the swap is instant.
 - Nothing auto-scrolls or loops except a loading indicator, and that stops under

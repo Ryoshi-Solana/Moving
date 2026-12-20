@@ -46,7 +46,7 @@ export const FrontPage = forwardRef<HTMLInputElement, Props>(function FrontPage(
   return (
     <>
       <section aria-labelledby="hero-title" className="mx-auto max-w-shell px-5 pb-12 pt-12 sm:px-8 sm:pb-16 sm:pt-20">
-        <p className="over enter min-h-[16px]" style={stagger(0)}>
+        <p className="over min-h-[16px]">
           {line ? (
             // One line at every width: the weekday only shows where it fits.
             <>
@@ -57,15 +57,15 @@ export const FrontPage = forwardRef<HTMLInputElement, Props>(function FrontPage(
             'Market briefing'
           )}
         </p>
-        <h1 id="hero-title" className="display enter mt-6 max-w-[11ch] text-60 text-ink sm:text-88" style={stagger(1)}>
+        <h1 id="hero-title" className="display mt-6 max-w-[11ch] text-60 text-ink sm:text-88">
           Why is this coin <em className="italic text-ink-2">moving?</em>
         </h1>
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-8">
-          <p className="enter min-w-0 max-w-[44ch] text-18 text-ink-2 lg:col-span-5" style={stagger(2)}>
+          <p className="min-w-0 max-w-[44ch] text-18 text-ink-2 lg:col-span-5">
             Search any coin or contract address. MOVING reads its price, volume and liquidity, says what the numbers show,
             and lists what they cannot.
           </p>
-          <div className="enter min-w-0 lg:col-span-7" style={stagger(3)}>
+          <div className="enter min-w-0 lg:col-span-7" style={stagger(0)}>
             <CommandSearch
               ref={inputRef}
               value={input}
