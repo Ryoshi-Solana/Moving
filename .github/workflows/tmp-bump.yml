@@ -1,0 +1,29 @@
+name: tmp-bump
+on:
+  push:
+    branches: [feat/premium-motion-buttons]
+    paths: ['bump.txt']
+permissions:
+  contents: write
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/premium-motion-buttons
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --save-exact next@16.5.3 eslint-config-next@16.5.3 --no-fund --no-audit
+          npm audit fix --no-fund
+          git checkout tsconfig.json 2>/dev/null || true
+          npm audit --omit=dev --audit-level=high
+          npm run audit:dependencies
+      - run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add package.json package-lock.json
+          git commit -m "Security: upgrade Next.js to 16.5.3 and apply npm audit fix" || echo "nothing to commit"
+          git push
