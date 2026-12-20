@@ -8,6 +8,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: SITE_URL,
       changeFrequency: 'daily',
       priority: 1
+    },
+    {
+      url: `${SITE_URL}/compare`,
+      changeFrequency: 'monthly',
+      priority: 0.5
     }
   ];
 }

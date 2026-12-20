@@ -1,72 +1,68 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * MOVING design tokens.
+ * MOVING design tokens — "The Briefing". See docs/design-direction.md.
  *
- * Graphite surfaces with a faint green cast (from the logo's emerald→teal
- * ribbon). Colour carries meaning only:
- *   teal  — interactive / brand
- *   mint  — positive change
- *   rose  — negative change
- *   amber — caution / partial data
- *   lime  — the single "live data" signal; used almost nowhere else
+ * Warm graphite surfaces; colour only ever carries meaning:
+ *   accent   — interactive (links, focus, selection, primary action)
+ *   pos      — up / supports the reading
+ *   neg      — down / cuts against it
+ *   caution  — partial data, delayed quotes, withheld history
+ * Every text token is ≥ 4.9:1 on every surface.
  */
 const config: Config = {
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        void: '#080C0D',
-        panel: '#0E1416',
-        raised: '#141C1F',
-        sunken: '#0A0F10',
-        edge: 'rgba(158, 204, 196, 0.12)',
-        'edge-soft': 'rgba(158, 204, 196, 0.07)',
-        'edge-strong': 'rgba(158, 204, 196, 0.24)',
-        teal: '#2EE6D6',
-        mint: '#22F0A0',
-        lime: '#D4FF3A',
-        amber: '#F4B740',
-        rose: '#FF6B7D',
-        ink: '#E8F0EE',
-        muted: '#90A29E',
-        faint: '#5F706C'
+        canvas: '#0B0C0C',
+        surface: '#121414',
+        raised: '#1A1D1D',
+        overlay: '#212525',
+        line: 'rgba(255, 255, 255, 0.07)',
+        'line-strong': 'rgba(255, 255, 255, 0.12)',
+        ink: '#F1F0EC',
+        'ink-2': '#B4B6B1',
+        'ink-3': '#8F938E',
+        accent: '#3FE0CF',
+        'accent-ink': '#03211E',
+        pos: '#45D68F',
+        neg: '#F2707A',
+        caution: '#E9B44C'
       },
       fontFamily: {
+        display: ['var(--font-display)', 'ui-serif', 'Georgia', 'serif'],
         sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['var(--font-mono)', 'ui-monospace', 'monospace']
       },
+      // The whole type scale. Nothing else is used.
+      fontSize: {
+        12: ['12px', { lineHeight: '16px' }],
+        13: ['13px', { lineHeight: '20px' }],
+        14: ['14px', { lineHeight: '20px' }],
+        16: ['16px', { lineHeight: '24px' }],
+        18: ['18px', { lineHeight: '28px' }],
+        24: ['24px', { lineHeight: '28px' }],
+        32: ['32px', { lineHeight: '36px' }],
+        44: ['44px', { lineHeight: '44px' }],
+        60: ['60px', { lineHeight: '58px' }],
+        88: ['88px', { lineHeight: '84px' }]
+      },
       letterSpacing: {
-        display: '-0.035em',
-        tightest: '-0.05em'
+        display: '-0.02em',
+        over: '0.08em'
       },
       maxWidth: {
-        readable: '64ch',
-        shell: '1240px'
+        shell: '1280px',
+        prose: '62ch'
       },
-      keyframes: {
-        'fade-up': {
-          from: { opacity: '0', transform: 'translateY(6px)' },
-          to: { opacity: '1', transform: 'translateY(0)' }
-        },
-        'fade-in': {
-          from: { opacity: '0' },
-          to: { opacity: '1' }
-        },
-        breathe: {
-          '0%, 100%': { opacity: '1' },
-          '50%': { opacity: '0.35' }
-        },
-        draw: {
-          from: { strokeDashoffset: '1' },
-          to: { strokeDashoffset: '0' }
-        }
+      transitionTimingFunction: {
+        out: 'cubic-bezier(0.2, 0.8, 0.2, 1)'
       },
-      animation: {
-        'fade-up': 'fade-up 380ms cubic-bezier(0.22, 1, 0.36, 1) both',
-        'fade-in': 'fade-in 260ms ease-out both',
-        breathe: 'breathe 2.4s ease-in-out infinite',
-        draw: 'draw 900ms cubic-bezier(0.65, 0, 0.35, 1) both'
+      transitionDuration: {
+        press: '120ms',
+        state: '220ms',
+        enter: '420ms'
       }
     }
   },

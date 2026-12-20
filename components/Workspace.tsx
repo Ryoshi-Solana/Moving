@@ -1,23 +1,30 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
-import { AnalysisReport } from '@/components/AnalysisReport';
+import { Method } from '@/components/Chrome';
 import { CommandSearch } from '@/components/CommandSearch';
-import { DiscoveryBoards } from '@/components/DiscoveryBoards';
+import { Dossier } from '@/components/Dossier';
+import { FrontPage } from '@/components/FrontPage';
+import { ArrowRightIcon } from '@/components/icons';
 import { Investigation } from '@/components/Investigation';
-import { MoveField } from '@/components/MoveField';
-import { Reveal } from '@/components/Reveal';
+import { Screens } from '@/components/Screens';
 import { AnalyzingState, ErrorNotice } from '@/components/States';
+import { setCurrentDossier } from '@/components/stores';
 import { useMarketFeeds } from '@/components/useMarketFeeds';
-import type { AnalyzeResponse, ApiErrorBody } from '@/types';
+import { Watchlist } from '@/components/Watchlist';
+import { isHistoryRange } from '@/lib/history';
+import { watchKeyFor } from '@/lib/watchlist';
+import type { AnalyzeResponse, ApiErrorBody, HistoryRange } from '@/types';
 
 type Status = 'idle' | 'loading' | 'done' | 'error';
 
 const RECENT_KEY = 'moving:recent-investigations';
 const RECENT_MAX = 6;
+const GENERIC_ERROR: ApiErrorBody['error'] = { code: 'UPSTREAM_ERROR', message: 'Market data is temporarily unavailable. Please try again.' };
 
-/** Recent investigations live only in this browser (localStorage) — nothing is sent anywhere. */
+/** Recent investigations live only in this browser (localStorage); nothing is sent anywhere. */
 function readRecent(): string[] {
   try {
     const parsed = JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? '[]');
@@ -35,182 +42,221 @@ function writeRecent(list: string[]): void {
   }
 }
 
+/** Runs a view change inside a View Transition where supported; otherwise just runs it. */
+function withTransition(update: () => void): void {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!doc.startViewTransition || reduced) {
+    update();
+    return;
+  }
+  doc.startViewTransition(() => flushSync(update));
+}
+
+function readUrl(): { q: string; range: HistoryRange } {
+  const params = new URLSearchParams(window.location.search);
+  const range = params.get('range')?.toUpperCase() ?? null;
+  return { q: (params.get('q') ?? '').trim(), range: isHistoryRange(range) ? range : '7D' };
+}
+
 /**
- * The whole interactive surface: hero search, move field, investigation
- * dossier and discovery screens. Owns the search → analyze → result flow; the
- * analysis request and response contract are unchanged from the original
- * AnalyzePanel.
+ * The interactive surface. Two views share one URL scheme:
+ *   /                 the front page (market, screens, watchlist, method)
+ *   /?q=SOL&range=7D  a dossier; the link is shareable and Back returns
+ * The analysis request and response contract are unchanged.
  */
 export function Workspace() {
   const [input, setInput] = useState('');
   const [status, setStatus] = useState<Status>('idle');
   const [result, setResult] = useState<AnalyzeResponse | null>(null);
   const [error, setError] = useState<ApiErrorBody['error'] | null>(null);
-  const [pendingQuery, setPendingQuery] = useState('');
+  const [query, setQuery] = useState('');
+  const [range, setRange] = useState<HistoryRange>('7D');
   const [recent, setRecent] = useState<string[]>([]);
 
   const abortRef = useRef<AbortController | null>(null);
-  const resultRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const feeds = useMarketFeeds();
 
-  useEffect(() => {
-    setRecent(readRecent());
-  }, []);
+  useEffect(() => setRecent(readRecent()), []);
 
-  const run = useCallback(async (rawQuery: string) => {
-    const query = rawQuery.trim();
-    if (query.length === 0) return;
-
+  const fetchDossier = useCallback(async (q: string) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-
-    setStatus('loading');
-    setPendingQuery(query);
-    setError(null);
-    setResult(null);
-
-    const url = new URL(window.location.href);
-    url.searchParams.set('q', query);
-    window.history.replaceState(null, '', url);
-
     try {
-      const response = await fetch(`/api/analyze?q=${encodeURIComponent(query)}`, {
-        signal: controller.signal,
-        headers: { Accept: 'application/json' }
-      });
+      const response = await fetch(`/api/analyze?q=${encodeURIComponent(q)}`, { signal: controller.signal, headers: { Accept: 'application/json' } });
       const body = (await response.json()) as AnalyzeResponse | ApiErrorBody;
-
+      if (controller.signal.aborted) return;
       if (!response.ok || 'error' in body) {
-        setError('error' in body ? body.error : { code: 'UPSTREAM_ERROR', message: 'Market data is temporarily unavailable. Please try again.' });
+        setError('error' in body ? body.error : GENERIC_ERROR);
         setStatus('error');
         return;
       }
-
       setResult(body);
       setStatus('done');
-      const label = body.asset.dataSource === 'DexScreener' ? query : body.asset.symbol;
+      setCurrentDossier({ query: q, symbol: body.asset.symbol, name: body.asset.name, key: watchKeyFor(body.asset) });
+      const label = body.asset.dataSource === 'DexScreener' ? q : body.asset.symbol;
       setRecent((prev) => {
-        const next = [label, ...prev.filter((q) => q.toUpperCase() !== label.toUpperCase())].slice(0, RECENT_MAX);
+        const next = [label, ...prev.filter((v) => v.toUpperCase() !== label.toUpperCase())].slice(0, RECENT_MAX);
         writeRecent(next);
         return next;
       });
     } catch {
       if (controller.signal.aborted) return;
-      setError({
-        code: 'UPSTREAM_ERROR',
-        message: 'Market data is temporarily unavailable. Please try again.',
-        hint: 'Check your connection and try once more.'
-      });
+      setError({ ...GENERIC_ERROR, hint: 'Check your connection and try once more.' });
       setStatus('error');
     }
   }, []);
 
-  useEffect(() => {
-    const initial = new URLSearchParams(window.location.search).get('q');
-    if (initial) {
-      setInput(initial);
-      void run(initial);
-    }
-  }, [run]);
+  /** Switch view to match a query ('' = front page). history: how to record it. */
+  const show = useCallback(
+    (raw: string, history: 'push' | 'replace' | 'none', nextRange: HistoryRange = '7D') => {
+      const q = raw.trim().slice(0, 64);
+      if (history !== 'none') {
+        const url = new URL(window.location.href);
+        url.hash = '';
+        if (q) {
+          url.searchParams.set('q', q);
+          if (nextRange !== '7D') url.searchParams.set('range', nextRange);
+          else url.searchParams.delete('range');
+        } else {
+          url.searchParams.delete('q');
+          url.searchParams.delete('range');
+        }
+        if (url.href !== window.location.href) window.history[history === 'push' ? 'pushState' : 'replaceState'](null, '', url);
+      }
 
-  useEffect(() => {
-    if (status === 'loading') resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [status]);
-
-  useEffect(() => {
-    const onJump = () => inputRef.current?.focus();
-    window.addEventListener('moving:focus-search', onJump);
-    return () => window.removeEventListener('moving:focus-search', onJump);
-  }, []);
-
-  const pick = useCallback(
-    (symbol: string) => {
-      setInput(symbol);
-      void run(symbol);
+      document.documentElement.dataset.view = q ? 'dossier' : 'front';
+      withTransition(() => {
+        setQuery(q);
+        setInput(q);
+        setRange(nextRange);
+        setError(null);
+        if (!q) {
+          abortRef.current?.abort();
+          setStatus('idle');
+          setResult(null);
+          setCurrentDossier(null);
+        } else {
+          setStatus('loading');
+          setResult(null);
+        }
+        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      });
+      if (q) void fetchDossier(q);
     },
-    [run]
+    [fetchDossier]
   );
 
-  const field = feeds.data?.field ?? null;
+  // Initial URL, Back/Forward, and requests from the palette or other views.
+  useEffect(() => {
+    const initial = readUrl();
+    if (initial.q) show(initial.q, 'none', initial.range);
+    const onPop = () => {
+      const next = readUrl();
+      show(next.q, 'none', next.range);
+    };
+    const onInvestigate = (event: Event) => show((event as CustomEvent<string>).detail ?? '', 'push');
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('moving:investigate', onInvestigate);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('moving:investigate', onInvestigate);
+    };
+  }, [show]);
+
+  const pick = useCallback((symbol: string) => show(symbol, 'push'), [show]);
+
+  const changeRange = useCallback((next: HistoryRange) => {
+    setRange(next);
+    const url = new URL(window.location.href);
+    if (next === '7D') url.searchParams.delete('range');
+    else url.searchParams.set('range', next);
+    window.history.replaceState(null, '', url);
+  }, []);
+
+  const clearRecent = () => {
+    setRecent([]);
+    writeRecent([]);
+  };
+
+  if (status === 'idle') {
+    return (
+      <div data-front>
+        <FrontPage
+          ref={inputRef}
+          input={input}
+          onInput={setInput}
+          onSubmit={pick}
+          loading={false}
+          recent={recent}
+          onClearRecent={clearRecent}
+          feeds={feeds}
+          onPick={pick}
+        />
+        <Watchlist onPick={pick} />
+        <section id="screens" aria-labelledby="screens-title" className="border-t border-line">
+          <div className="mx-auto max-w-shell px-5 py-16 sm:px-8 sm:py-24">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+              <div className="lg:col-span-4">
+                <p className="over">Screens over the top 100</p>
+                <h2 id="screens-title" className="display mt-3 text-44 text-ink sm:text-60">
+                  Worth a closer look
+                </h2>
+              </div>
+              <p className="max-w-[52ch] self-end text-16 text-ink-2 lg:col-span-6 lg:col-start-7">
+                Four fixed rules over today&apos;s top 100 by market cap. Each one states its rule, and each row says, with a
+                number, why it qualified.
+              </p>
+            </div>
+            <div className="mt-10">
+              <Screens boards={feeds.data?.boards ?? null} status={feeds.status} onPick={pick} />
+            </div>
+          </div>
+        </section>
+        <Method />
+      </div>
+    );
+  }
 
   return (
-    <>
-      <section className="mx-auto grid max-w-shell gap-10 px-5 pb-14 pt-12 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,600px)] lg:items-center lg:gap-14 lg:pb-20">
-        <div className="min-w-0">
-          <p className="rise flex items-center gap-2 text-[13px] text-muted" style={{ '--i': 0 } as React.CSSProperties}>
-            <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-lime" />
-            Market data from CoinMarketCap and DexScreener
-          </p>
-          <h1 style={{ '--i': 1 } as React.CSSProperties} className="rise wide mt-5 text-[44px] font-bold leading-[0.95] tracking-tightest text-ink sm:text-[64px] xl:text-[76px]">
-            Why is this coin moving?
-          </h1>
-          <p style={{ '--i': 2 } as React.CSSProperties} className="rise mt-6 max-w-[46ch] text-[17px] leading-relaxed text-muted sm:text-[18px]">
-            Search any coin. MOVING reads its price, volume and liquidity, explains what the data shows, and says plainly what
-            it can&apos;t see.
-          </p>
-          <div className="rise mt-8" style={{ '--i': 3 } as React.CSSProperties}>
-            <CommandSearch
-              ref={inputRef}
-              value={input}
-              onChange={setInput}
-              onSubmit={(q) => void run(q)}
-              loading={status === 'loading'}
-              recent={recent}
-              onClearRecent={() => {
-                setRecent([]);
-                writeRecent([]);
-              }}
-            />
-          </div>
+    <div className="mx-auto max-w-shell px-5 sm:px-8">
+      <div className="no-print flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:gap-6">
+        <button
+          type="button"
+          onClick={() => show('', 'push')}
+          className="group inline-flex min-h-[44px] shrink-0 items-center gap-2 self-start text-14 text-ink-2 transition-colors duration-state hover:text-ink sm:self-auto"
+        >
+          <ArrowRightIcon className="h-4 w-4 rotate-180 transition-transform duration-state group-hover:-translate-x-1" />
+          Front page
+        </button>
+        <div className="min-w-0 flex-1 sm:max-w-[560px]">
+          <CommandSearch
+            ref={inputRef}
+            value={input}
+            onChange={setInput}
+            onSubmit={pick}
+            loading={status === 'loading'}
+            recent={recent}
+            onClearRecent={clearRecent}
+            compact
+          />
         </div>
-
-        {/* On small screens the field steps aside once an investigation is open,
-            so the dossier sits directly under the search. */}
-        <div style={{ '--i': 2 } as React.CSSProperties} className={`rise surface min-w-0 p-4 sm:p-5 ${status === 'idle' ? '' : 'hidden lg:block'}`}>
-          <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 className="text-[15px] font-semibold text-ink">Today&apos;s market, by price and volume</h2>
-            <span className="hidden text-[12px] text-faint sm:inline">Click any dot to investigate</span>
-          </div>
-          {feeds.status === 'loading' ? (
-            <div className="skeleton aspect-[640/440] w-full" aria-label="Loading market field" />
-          ) : field && field.length > 0 ? (
-            <MoveField points={field} asOf={feeds.data?.asOf ?? null} activeId={result?.asset.id ?? null} onPick={pick} />
-          ) : (
-            <div className="flex aspect-[640/440] w-full items-center justify-center rounded-[4px] border border-dashed border-edge px-6 text-center text-[14px] text-muted">
-              The market overview is unavailable right now. Search still works.
-            </div>
-          )}
-        </div>
-      </section>
-
-      <div id="investigation" ref={resultRef} className="mx-auto max-w-shell scroll-mt-20 px-5 sm:px-8">
-        {status === 'loading' ? <AnalyzingState query={pendingQuery} /> : null}
-        {status === 'error' && error ? <ErrorNotice error={error} onRetry={() => void run(pendingQuery)} /> : null}
-        {status === 'done' && result ? (
-          <div className="pb-6">
-            <AnalysisReport data={result} />
-            {/* key={result.asset.id} remounts on every new coin so follow-up state never leaks between searches. */}
-            <Investigation key={result.asset.id} asset={result.asset} analysis={result.analysis} />
-          </div>
-        ) : null}
       </div>
 
-      <section className="mx-auto max-w-shell px-5 py-16 sm:px-8 sm:py-20" aria-labelledby="screens">
-        <Reveal className="max-w-[60ch]">
-          <h2 id="screens" className="wide text-[28px] font-semibold tracking-display text-ink sm:text-[34px]">
-            Worth a closer look
-          </h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-muted">
-            Four screens over the top 100 assets by market cap. Each one states its rule, and each row says why it qualified.
-            Nothing here is a recommendation.
-          </p>
-        </Reveal>
-        <div className="mt-8">
-          <DiscoveryBoards boards={feeds.data?.boards ?? null} status={feeds.status} onPick={pick} />
+      {status === 'loading' ? <AnalyzingState query={query} /> : null}
+      {status === 'error' && error ? (
+        <div className="pb-16">
+          <ErrorNotice error={error} onRetry={() => show(query, 'none', range)} />
         </div>
-      </section>
-    </>
+      ) : null}
+      {status === 'done' && result ? (
+        <Dossier data={result} query={query} range={range} onRange={changeRange}>
+          {/* key remounts per asset so follow-up state never leaks between dossiers. */}
+          <Investigation key={result.asset.id} asset={result.asset} analysis={result.analysis} />
+        </Dossier>
+      ) : null}
+    </div>
   );
 }

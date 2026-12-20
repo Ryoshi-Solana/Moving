@@ -1,16 +1,13 @@
-import { FinalCta, Footer, Method, Navbar } from '@/components/Chrome';
-import { TrendingTicker } from '@/components/TrendingTicker';
+import { Footer } from '@/components/Chrome';
+import { Masthead } from '@/components/Masthead';
 import { Workspace } from '@/components/Workspace';
 
 export default function HomePage() {
   return (
     <>
-      <Navbar />
-      <TrendingTicker />
-      <main>
+      <Masthead />
+      <main id="main">
         <Workspace />
-        <Method />
-        <FinalCta />
       </main>
       <Footer />
     </>

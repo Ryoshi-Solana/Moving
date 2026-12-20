@@ -446,3 +446,51 @@ export interface QuestionEngineContext {
   context: MarketContext;
   answeredIds: string[];
 }
+
+/* ------------------------------------------------------------------ *
+ * Watchlist (additive; stored only in the reader's browser)
+ * ------------------------------------------------------------------ */
+
+/** "cmc:<id>" or "dex:<chainId>:<pairAddress>". */
+export type WatchKey = string;
+
+export interface WatchEntry {
+  key: WatchKey;
+  symbol: string;
+  name: string;
+  /** Resolver-safe query that reopens the same asset's dossier. */
+  query: string;
+  addedAt: string;
+}
+
+/** What the reader last marked as seen, per asset. Provider figures only. */
+export interface WatchBaseline {
+  price: number | null;
+  readingKey: string | null;
+  readingTitle: string | null;
+  /** Provider quote time of the baseline figure when known, else when it was stored. */
+  at: string;
+}
+
+export interface WatchReading {
+  key: WatchKey;
+  symbol: string;
+  name: string;
+  source: 'CoinMarketCap' | 'DexScreener';
+  price: number | null;
+  change1h: number | null;
+  change24h: number | null;
+  change7d: number | null;
+  volume24h: number | null;
+  /** Provider quote time; null when the provider does not report one. */
+  lastUpdated: string | null;
+  reading: { key: string; title: string; tone: DriverTone };
+  confidence: Confidence;
+}
+
+export interface WatchResponse {
+  readings: WatchReading[];
+  /** Keys that were requested but could not be refreshed. */
+  unavailable: WatchKey[];
+  generatedAt: string;
+}

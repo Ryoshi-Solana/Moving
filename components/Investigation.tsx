@@ -10,6 +10,7 @@ import { Button } from '@/components/Button';
 import { Collapse } from '@/components/Collapse';
 import { AlertIcon, ArrowUpIcon, ChevronIcon, SpinnerIcon } from '@/components/icons';
 import { TONE_RULE, TONE_TEXT, changeColor } from '@/components/ui';
+import { investigate } from '@/components/stores';
 import { loadContext } from '@/components/useMarketFeeds';
 import type {
   Analysis,
@@ -116,15 +117,14 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
   const hasHistory = answered.length > 0;
 
   return (
-    <section ref={topRef} className="mt-10 scroll-mt-20" aria-labelledby="follow-up">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-edge pb-3">
+    <div ref={topRef}>
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
         <div>
-          <h2 id="follow-up" className="wide text-[22px] font-semibold tracking-display text-ink">
-            Keep investigating
+          <h2 id="follow-up" className="flex items-baseline gap-3">
+            <span className="over">07</span>
+            <span className="text-18 font-medium text-ink">Keep investigating</span>
           </h2>
-          <p className="mt-1 text-[13px] text-faint">
-            Questions this data can actually answer. Each answer shows the numbers it used.
-          </p>
+          <p className="mt-1 text-13 text-ink-3">Questions this data can answer. Each answer shows the numbers it used.</p>
         </div>
         {hasHistory ? (
           trailExpanded ? (
@@ -148,9 +148,9 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
       </div>
 
       {trailExpanded && hasHistory ? (
-        <ol className="mt-5 space-y-3">
+        <ol className="mt-6 space-y-4">
           {answered.map((entry, index) => (
-            <li key={entry.id} className="rise" style={{ '--i': Math.min(index, 4) } as React.CSSProperties}>
+            <li key={entry.id} className="enter" style={{ '--i': Math.min(index, 4) } as React.CSSProperties}>
               <AnsweredCard answer={entry.answer} index={index + 1} />
             </li>
           ))}
@@ -158,11 +158,11 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
       ) : null}
 
       {errorId ? (
-        <div className="mt-4 rounded-[6px] border border-amber/25 bg-amber/[0.04] px-5 py-4" role="alert">
+        <div className="mt-4 border-l-2 border-caution py-2 pl-4" role="alert">
           <div className="flex items-start gap-3">
-            <AlertIcon className="mt-[2px] h-[14px] w-[14px] shrink-0 text-amber" />
+            <AlertIcon className="mt-[3px] h-4 w-4 shrink-0 text-caution" />
             <div className="min-w-0">
-              <p className="text-[14px] text-ink">That answer could not be built from the current data.</p>
+              <p className="text-14 text-ink">That answer could not be built from the current data.</p>
               <Button variant="secondary" size="sm" onClick={() => handleAsk(errorId)} className="mt-2.5">
                 Try again
               </Button>
@@ -173,8 +173,8 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
 
       {(trailExpanded || !hasHistory) && (nextQuestions.length > 0 || pendingId) ? (
         <div className="mt-5">
-          <p className="text-[13px] text-muted">{hasHistory ? 'Next questions' : 'Start with one of these'}</p>
-          <div className="mt-2.5 grid gap-2.5 sm:grid-cols-3">
+          <p className="over">{hasHistory ? 'Next questions' : 'Start with one of these'}</p>
+          <div className="mt-3 grid grid-cols-1 gap-px border-y border-line bg-line sm:grid-cols-3">
             {nextQuestions.map((q) => (
               <button
                 key={q.id}
@@ -182,13 +182,13 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
                 disabled={pendingId !== null}
                 onClick={() => handleAsk(q.id)}
                 aria-busy={pendingId === q.id}
-                className="lift group flex min-h-[68px] items-center justify-between gap-3 rounded-[6px] border border-edge bg-panel px-4 py-3.5 text-left text-[14px] text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                className="row-action group flex min-h-[72px] items-center justify-between gap-3 bg-canvas py-4 text-left text-16 text-ink disabled:cursor-not-allowed disabled:opacity-60 sm:px-4 sm:first:pl-0"
               >
                 <span>{q.label}</span>
                 {pendingId === q.id ? (
-                  <SpinnerIcon className="h-3.5 w-3.5 shrink-0 text-teal" />
+                  <SpinnerIcon className="h-4 w-4 shrink-0 text-accent" />
                 ) : (
-                  <ChevronIcon className="h-3.5 w-3.5 shrink-0 -rotate-90 text-faint transition-[color,transform] duration-300 group-hover:translate-x-1 group-hover:text-teal" />
+                  <ChevronIcon className="h-4 w-4 shrink-0 -rotate-90 text-ink-3 transition-[color,transform] duration-state group-hover:translate-x-1 group-hover:text-accent" />
                 )}
               </button>
             ))}
@@ -197,7 +197,7 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
       ) : null}
 
       <DiscoveryFooter pool={movers} currentAssetId={asset.id} />
-    </section>
+    </div>
   );
 }
 
@@ -205,13 +205,13 @@ function AnsweredCard({ answer, index }: { answer: QuestionAnswer; index: number
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="surface relative animate-fade-in overflow-hidden px-5 py-4 sm:px-6">
-      <span className={`absolute left-0 top-0 h-full w-[3px] ${TONE_RULE[answer.tone]}`} aria-hidden="true" />
+    <div className="relative border-b border-line pb-5 pl-5">
+      <span className={`absolute left-0 top-1 h-[calc(100%-24px)] w-[2px] ${TONE_RULE[answer.tone]}`} aria-hidden="true" />
       <div className="flex items-baseline gap-3">
-        <span className="tnum text-[12px] text-faint">Q{index}</span>
-        <h3 className={`text-[16px] font-semibold tracking-tight ${TONE_TEXT[answer.tone]}`}>{answer.title}</h3>
+        <span className="num text-13 text-ink-3">Q{index}</span>
+        <h3 className={`text-18 font-medium ${TONE_TEXT[answer.tone]}`}>{answer.title}</h3>
       </div>
-      <p className="mt-2 max-w-[70ch] text-[14px] leading-relaxed text-muted">{answer.summary}</p>
+      <p className="mt-2 max-w-prose text-16 text-ink-2">{answer.summary}</p>
 
       {answer.dataUsed.length > 0 ? (
         <button
@@ -219,19 +219,19 @@ function AnsweredCard({ answer, index }: { answer: QuestionAnswer; index: number
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
           aria-controls={`numbers-${index}`}
-          className="mt-3 inline-flex min-h-[32px] items-center gap-1.5 text-[13px] text-faint transition-colors hover:text-teal"
+          className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-14 text-ink-3 transition-colors duration-state hover:text-accent"
         >
-          <ChevronIcon className={`h-3 w-3 transition-transform duration-300 ease-out ${expanded ? 'rotate-180' : ''}`} />
+          <ChevronIcon className={`h-3.5 w-3.5 transition-transform duration-state ease-out ${expanded ? 'rotate-180' : ''}`} />
           {expanded ? 'Hide the numbers' : 'Show the numbers'}
         </button>
       ) : null}
 
       <Collapse open={expanded} id={`numbers-${index}`}>
-        <dl className="mt-3 grid gap-x-8 border-t border-edge-soft pt-3 sm:grid-cols-2">
+        <dl className="mt-3 grid grid-cols-1 gap-x-8 border-t border-line pt-3 sm:grid-cols-2">
           {answer.dataUsed.map((point) => (
             <div key={point.label} className="flex items-baseline justify-between gap-4 py-1">
-              <dt className="text-[13px] text-muted">{point.label}</dt>
-              <dd className="tnum text-[13px] text-ink">{point.value}</dd>
+              <dt className="text-13 text-ink-2">{point.label}</dt>
+              <dd className="num text-13 text-ink">{point.value}</dd>
             </div>
           ))}
         </dl>
@@ -284,18 +284,23 @@ function DiscoveryFooter({ pool, currentAssetId }: { pool: AssetSnapshot[] | nul
   if (candidates.length === 0) return null;
 
   return (
-    <div className="mt-8 border-t border-edge-soft pt-5">
-      <p className="text-[13px] text-muted">Or investigate another large-cap asset</p>
-      <div className="mt-2.5 grid gap-2.5 sm:grid-cols-3">
+    <div className="mt-12">
+      <p className="over">Or open another large-cap dossier</p>
+      <div className="mt-3 grid grid-cols-1 gap-px border-y border-line bg-line sm:grid-cols-3">
         {candidates.map((coin) => (
           <a
             key={coin.id}
             href={`/?q=${encodeURIComponent(coin.symbol)}`}
-            onClick={() => recordDiscoveryClick(coin.symbol)}
-            className="flex items-baseline justify-between gap-3 rounded-[6px] border border-edge bg-panel px-4 py-3.5 transition-colors hover:border-teal/50"
+            onClick={(event) => {
+              recordDiscoveryClick(coin.symbol);
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+              event.preventDefault();
+              investigate(coin.symbol);
+            }}
+            className="row-action group flex min-h-[56px] items-center justify-between gap-3 bg-canvas py-3 sm:px-4 sm:first:pl-0"
           >
-            <span className="ident text-[14px] text-ink">{coin.symbol}</span>
-            <span className={`tnum text-[13px] ${changeColor(coin.percentChange24h)}`}>{formatPercent(coin.percentChange24h)} 24h</span>
+            <span className="num text-16 text-ink transition-colors duration-state group-hover:text-accent">{coin.symbol}</span>
+            <span className={`num text-13 ${changeColor(coin.percentChange24h)}`}>{formatPercent(coin.percentChange24h)} 24h</span>
           </a>
         ))}
       </div>
