@@ -7,8 +7,19 @@ export type ButtonVariant = 'primary' | 'outline' | 'secondary' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 /** Class recipe shared by every button-like element. Styles live in globals.css (.btn). */
+// Literal class names, not template strings: Tailwind only emits component
+// classes it can find verbatim in source, so building `btn-${size}` would
+// silently drop the styles from the production CSS.
+const VARIANT: Record<ButtonVariant, string> = {
+  primary: 'btn-primary',
+  outline: 'btn-outline',
+  secondary: 'btn-secondary',
+  ghost: 'btn-ghost'
+};
+const SIZE: Record<ButtonSize, string> = { sm: 'btn-sm', md: 'btn-md', lg: 'btn-lg' };
+
 export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', className = ''): string {
-  return `btn btn-${variant} btn-${size} ${className}`.trim();
+  return `btn ${VARIANT[variant]} ${SIZE[size]} ${className}`.trim();
 }
 
 interface BaseProps {
