@@ -5,6 +5,7 @@ import './globals.css';
 import { AlertsRunner } from '@/components/AlertsRunner';
 import { CommandPalette } from '@/components/CommandPalette';
 import { APP } from '@/lib/config';
+import { THEME_INIT_SCRIPT } from '@/lib/theme';
 
 const SITE_URL = 'https://www.whymoving.fun';
 
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         {/* A dossier link (/?q=…) must not flash the front page before hydration. */}
         <script dangerouslySetInnerHTML={{ __html: "if(/[?&]q=[^&]/.test(location.search))document.documentElement.dataset.view='dossier'" }} />
       </head>

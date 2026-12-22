@@ -71,7 +71,7 @@ function Toasts() {
   return (
     <div role="status" aria-live="polite" className="no-print pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4">
       {toasts.map((t) => (
-        <div key={t.id} className="pop pointer-events-auto flex w-full max-w-[460px] items-start gap-3 rounded-[8px] border border-line-strong bg-overlay p-4 text-14 text-ink shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+        <div key={t.id} className="pop pointer-events-auto flex w-full max-w-[460px] items-start gap-3 rounded-[8px] border border-line-strong bg-overlay p-4 text-14 text-ink shadow-toast">
           <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" />
           <p className="min-w-0 flex-1">{t.text}</p>
           <button type="button" onClick={() => dismissToast(t.id)} className="-m-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[6px] text-ink-3 hover:text-ink" aria-label="Dismiss alert">

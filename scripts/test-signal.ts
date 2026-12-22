@@ -4,8 +4,10 @@
  */
 
 import { cacheClear } from '@/lib/cache';
-import { atr, backtest, biasFromScore, describeBacktest, HORIZON_DAYS, MIN_CANDLES, readSignal, rsi, scoreAt, sideOf, sma } from '@/lib/signal';
+import { BOARD_COINS, boardRow, breadth, rankByScore } from '@/lib/market-board';
+import { atr, backtest, biasFromScore, biasTimeline, describeBacktest, HORIZON_DAYS, MIN_CANDLES, readSignal, rsi, scoreAt, sideOf, sma } from '@/lib/signal';
 import { getSignal } from '@/services/bias';
+import { parseTheme, resolveTheme } from '@/lib/theme';
 import type { Candle } from '@/types';
 
 let passed = 0;
@@ -41,6 +43,46 @@ function series(n: number, drift: number, noise: number, seed = 1, start = 100, 
     out.push({ t: t0 + i * DAY, o: open, h: hi, l: lo, c: price, v: volume === null ? null : volume * (1 + (rand() - 0.5) * 0.2) });
   }
   return out;
+}
+
+// ---- timeline ------------------------------------------------------------
+{
+  const c = series(200, 0, 0.06, 7);
+  const tl = biasTimeline(c, 90)!;
+  assert('timeline covers the last 90 days', tl.points.length === 90 && tl.points[89].t === c[199].t);
+  assert('timeline ends on today\'s reading', tl.points[89].score === readSignal(c)!.score);
+  const earlier = biasTimeline(c.slice(0, 180), 90)!;
+  assert('a past day never changes with later data', earlier.points[89].score === tl.points.find((p) => p.t === c[179].t)!.score);
+  const flips = tl.points.filter((p, i) => i > 0 && p.side !== tl.points[i - 1].side).length;
+  assert('every side change is listed, newest first', flips <= tl.changes.length && tl.changes.length > 0 && tl.changes.every((x, i) => i === 0 || x.t < tl.changes[i - 1].t));
+  assert('changes are real flips', tl.changes.every((x) => x.from !== x.to));
+  const recent = tl.changes.filter((x) => x.t > c[199 - 7].t);
+  assert('a week has not passed for recent changes', recent.every((x) => x.after === null));
+  const old = tl.changes.find((x) => x.t <= c[199 - 7].t);
+  const i = c.findIndex((x) => x.t === old?.t);
+  assert('outcome is the close seven days later', !old || Math.abs(old.after! - (c[i + 7].c / c[i].c - 1) * 100) < 1e-9);
+  assert('too little history has no timeline', biasTimeline(c.slice(0, 40)) === null);
+}
+
+// ---- market board --------------------------------------------------------
+{
+  const c = series(120, 0.01, 0.01, 3);
+  const row = boardRow(BOARD_COINS[0], c)!;
+  assert('board row matches the dossier reading', row.score === readSignal(c)!.score && row.symbol === 'BTC' && row.price === c[119].c);
+  assert('7 and 30 day changes use closes', Math.abs(row.change7d - (c[119].c / c[112].c - 1) * 100) < 1e-9 && row.closes.length === 30);
+  assert('an old venue is left off the board', boardRow(BOARD_COINS[0], c, c[119].t + 4 * DAY) === null);
+  assert('a young coin is left off the board', boardRow(BOARD_COINS[0], series(40, 0, 0.02)) === null);
+  const down = boardRow(BOARD_COINS[1], series(120, -0.01, 0.01, 4))!;
+  const counts = breadth([row, down]);
+  assert('breadth counts sides', counts.bullish === 1 && counts.bearish === 1 && counts.neutral === 0);
+  assert('ranked most bullish first', rankByScore([down, row])[0].symbol === 'BTC');
+}
+
+// ---- theme ---------------------------------------------------------------
+{
+  assert('unknown stored theme follows the system', parseTheme('neon') === 'system' && parseTheme(null) === 'system');
+  assert('explicit choice wins over the system', resolveTheme('dark', true) === 'dark' && resolveTheme('light', false) === 'light');
+  assert('system choice follows the OS', resolveTheme('system', true) === 'light' && resolveTheme('system', false) === 'dark');
 }
 
 // ---- indicators ----------------------------------------------------------

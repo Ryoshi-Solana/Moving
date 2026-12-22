@@ -2,10 +2,14 @@ import type {
   Backtest,
   BacktestBucket,
   Bias,
+  BiasChange,
+  BiasSide,
+  BiasTimeline,
   Candle,
   SignalComponent,
   SignalLevels,
-  SignalReading
+  SignalReading,
+  TimelinePoint
 } from '@/types';
 
 /**
@@ -28,11 +32,12 @@ import type {
 export const MIN_CANDLES = 60;
 export const HORIZON_DAYS = 7;
 const WARMUP = 50;
-const SIDE_THRESHOLD = 15;
+export const SIDE_THRESHOLD = 15;
+export const STRONG_THRESHOLD = 40;
 /** Overlapping 7-day windows count once per horizon when judging sample size. */
-const MIN_EFFECTIVE_SAMPLES = 8;
+export const MIN_EFFECTIVE_SAMPLES = 8;
 
-const WEIGHTS = { trend: 35, momentum: 30, strength: 20, volume: 15 } as const;
+export const WEIGHTS = { trend: 35, momentum: 30, strength: 20, volume: 15 } as const;
 
 const clamp = (value: number, lo = -1, hi = 1): number => Math.min(hi, Math.max(lo, value));
 
@@ -80,9 +85,9 @@ export function atr(candles: Candle[], n: number, end: number): number | null {
 }
 
 export function biasFromScore(score: number): Bias {
-  if (score >= 40) return 'bullish';
+  if (score >= STRONG_THRESHOLD) return 'bullish';
   if (score >= SIDE_THRESHOLD) return 'lean-bullish';
-  if (score <= -40) return 'bearish';
+  if (score <= -STRONG_THRESHOLD) return 'bearish';
   if (score <= -SIDE_THRESHOLD) return 'lean-bearish';
   return 'neutral';
 }
@@ -95,7 +100,7 @@ export const BIAS_LABEL: Record<Bias, string> = {
   bearish: 'Bearish'
 };
 
-type Side = 'bullish' | 'bearish' | 'neutral';
+type Side = BiasSide;
 
 export function sideOf(score: number): Side {
   if (score >= SIDE_THRESHOLD) return 'bullish';
@@ -261,6 +266,40 @@ export function backtest(candles: Candle[], currentScore: number): Backtest | nu
     currentSide,
     reliable: buckets[currentSide].effective >= MIN_EFFECTIVE_SAMPLES
   };
+}
+
+/**
+ * The same rule applied to each of the last `days` daily candles, and every
+ * day the side flipped, with what price did over the following week. A day's
+ * score only uses candles up to that day.
+ */
+export function biasTimeline(candles: Candle[], days = 90): BiasTimeline | null {
+  if (candles.length < MIN_CANDLES) return null;
+  const last = candles.length - 1;
+  const first = Math.max(WARMUP - 1, last - days + 1);
+  const points: TimelinePoint[] = [];
+  const changes: BiasChange[] = [];
+  let previous: Side | null = null;
+  // Start one day early so a flip on the first shown day is still detected.
+  for (let i = Math.max(WARMUP - 1, first - 1); i <= last; i++) {
+    const scored = scoreAt(candles, i);
+    if (!scored) continue;
+    const side = sideOf(scored.score);
+    if (i >= first) {
+      points.push({ t: candles[i].t, score: scored.score, side, close: candles[i].c });
+      if (previous !== null && side !== previous) {
+        changes.push({
+          t: candles[i].t,
+          from: previous,
+          to: side,
+          close: candles[i].c,
+          after: i + HORIZON_DAYS <= last ? (candles[i + HORIZON_DAYS].c / candles[i].c - 1) * 100 : null
+        });
+      }
+    }
+    previous = side;
+  }
+  return points.length ? { points, changes: changes.reverse() } : null;
 }
 
 /** One sentence that states what the backtest does and does not show. */

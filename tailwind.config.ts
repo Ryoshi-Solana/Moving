@@ -3,32 +3,39 @@ import type { Config } from 'tailwindcss';
 /**
  * MOVING design tokens — "The Briefing". See docs/design-direction.md.
  *
- * Warm graphite surfaces; colour only ever carries meaning:
+ * Two themes (dark default, light) share one set of tokens, defined as RGB
+ * channels in app/globals.css so every utility keeps working with opacity.
+ * Colour only ever carries meaning:
  *   accent   — interactive (links, focus, selection, primary action)
  *   pos      — up / supports the reading
  *   neg      — down / cuts against it
  *   caution  — partial data, delayed quotes, withheld history
- * Every text token is ≥ 4.9:1 on every surface.
+ * Every text token is ≥ 4.9:1 on every surface, in both themes.
  */
 const config: Config = {
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        canvas: '#0a0a12',
-        surface: '#11111c',
-        raised: '#191927',
-        overlay: '#222234',
-        line: 'rgba(255, 255, 255, 0.07)',
-        'line-strong': 'rgba(255, 255, 255, 0.12)',
-        ink: '#f3f2f8',
-        'ink-2': '#b9b8cb',
-        'ink-3': '#9392a8',
-        accent: '#a18bff',
-        'accent-ink': '#14102e',
-        pos: '#45D68F',
-        neg: '#F2707A',
-        caution: '#E9B44C'
+        canvas: 'rgb(var(--c-canvas) / <alpha-value>)',
+        surface: 'rgb(var(--c-surface) / <alpha-value>)',
+        raised: 'rgb(var(--c-raised) / <alpha-value>)',
+        overlay: 'rgb(var(--c-overlay) / <alpha-value>)',
+        line: 'rgb(var(--c-fg) / 0.07)',
+        'line-strong': 'rgb(var(--c-fg) / 0.12)',
+        fg: 'rgb(var(--c-fg) / <alpha-value>)',
+        scrim: 'rgb(var(--c-scrim) / <alpha-value>)',
+        ink: 'rgb(var(--c-ink) / <alpha-value>)',
+        'ink-2': 'rgb(var(--c-ink-2) / <alpha-value>)',
+        'ink-3': 'rgb(var(--c-ink-3) / <alpha-value>)',
+        accent: 'rgb(var(--c-accent) / <alpha-value>)',
+        'accent-ink': 'rgb(var(--c-accent-ink) / <alpha-value>)',
+        pos: 'rgb(var(--c-pos) / <alpha-value>)',
+        neg: 'rgb(var(--c-neg) / <alpha-value>)',
+        caution: 'rgb(var(--c-caution) / <alpha-value>)',
+        // Third and fourth lines in a comparison. Identity only, no meaning.
+        'series-3': 'rgb(var(--c-series-3) / <alpha-value>)',
+        'series-4': 'rgb(var(--c-series-4) / <alpha-value>)'
       },
       fontFamily: {
         display: ['var(--font-display)', 'ui-serif', 'Georgia', 'serif'],

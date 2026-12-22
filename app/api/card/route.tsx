@@ -64,13 +64,13 @@ function Mark({ size }: { size: number }) {
     <svg width={size} height={size} viewBox="0 0 36 36">
       <defs>
         <linearGradient id="g" x1="4" y1="2" x2="32" y2="34" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#C4B8FF" />
-          <stop offset="1" stopColor="#7B67FF" />
+          <stop offset="0" stopColor="#B5D9FD" />
+          <stop offset="1" stopColor="#1A8DFF" />
         </linearGradient>
       </defs>
       <rect width="36" height="36" rx="10" fill="url(#g)" />
-      <path d="M8 27.5V11l8.5 10.5L27 9" fill="none" stroke="#14102E" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M20 8.5h8v8" fill="none" stroke="#14102E" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8 27.5V11l8.5 10.5L27 9" fill="none" stroke="#07162B" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 8.5h8v8" fill="none" stroke="#07162B" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -82,7 +82,7 @@ const frame = {
   flexDirection: 'column' as const,
   justifyContent: 'space-between',
   padding: '56px 64px',
-  background: 'radial-gradient(circle at 88% 0%, #2a2358 0%, #0A0A12 55%)',
+  background: 'radial-gradient(circle at 88% 0%, #12233d 0%, #0A0A12 55%)',
   color: INK,
   fontFamily: 'Geist'
 };

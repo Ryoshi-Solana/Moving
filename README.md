@@ -69,46 +69,34 @@ stay hidden while a valid specific destination is not configured.
 
 ```
 app/
-  layout.tsx              root layout, metadata, backdrop layers
-  page.tsx                landing page composition
-  globals.css             design tokens, grid/noise backdrop
-  api/analyze/route.ts    core analysis endpoint
-  api/context/route.ts    optional BTC/global context
-  api/discover/route.ts   optional asset discovery
-  api/trending/route.ts   optional tape, move field and discovery screens
-  api/suggest/route.ts    autocomplete from the cached CMC directory
-  api/history/route.ts    keyless, identity-verified price history
-components/
-  Workspace.tsx           client: hero, search → loading → dossier, screens
-  CommandSearch.tsx       combobox search with autocomplete + local recents
-  MoveField.tsx           top-100 scatter: 24h price vs 24h volume change
-  AnalysisReport.tsx      the investigation dossier
-  PriceChart.tsx          verified price history (SVG, no chart library)
-  Signals.tsx             move profile + signal gauges
-  DiscoveryBoards.tsx     four rule-stated market screens
-  ExampleAnalysis.tsx     optional example component (not shown by default)
-  States.tsx              loading + error states
-  Chrome.tsx              navbar, how it works, CTA, footer
-  ui.tsx, icons.tsx       shared primitives
-services/
-  coinmarketcap.ts        typed CMC client (server-only)
-  resolve-asset.ts        search string → asset (server-only)
-  normalize.ts            CMC payload → AssetSnapshot (pure)
-analysis/
-  signals.ts              raw metrics → comparable signals + all thresholds
-  engine.ts               driver scoring, structure, verdict
-lib/
-  asset-input.ts          validation + address detection
-  cache.ts                TTL cache with single-flight
-  rate-limit.ts           per-IP limiter
-  errors.ts               typed errors → user-facing copy
-  format.ts               number/percent formatting
-  config.ts               SOCIAL_LINKS and brand copy
-  server-config.ts        server-only tunables (TTLs, rate limit)
-  sample.ts               example-only sample data (not shown by default)
-types/index.ts            all shared types
-scripts/                  offline test suites
+  page.tsx                front page and dossier (one route)
+  market/                 bias for large coins, breadth, recent side changes
+  compare/                two to four coins side by side
+  methodology/            the rules and their long-window record
+  s/[q]/                  share links with a generated preview card
+  globals.css             theme tokens (dark and light) and component styles
+  api/                    analyze, context, discover, trending, suggest,
+                          history, signal, watch, card
+components/               UI; stores.ts holds browser-only state
+services/                 upstream clients (server-only)
+analysis/                 deterministic driver engine for the dossier
+lib/                      pure logic: bias model, market board, compare,
+                          alerts, watchlist, history gate, theme, formatting
+types/index.ts            shared types
+scripts/                  offline test suites and the model study
 ```
+
+## Bias, market board and themes
+
+The bias (`lib/signal.ts`) is a fixed four-input rule over daily candles. Each
+dossier tests it on that coin's own history. `lib/model-study.ts` holds a
+three-year test across 12 coins, regenerated with
+`node --experimental-strip-types scripts/study-model.ts` (needs network). That
+test shows **no average edge over always calling the same direction**, and the
+site says so. Read the bias as a description of the trend, not a forecast.
+
+The site has a dark and a light theme. It follows the system until the reader
+chooses; the choice is stored in `localStorage` only.
 
 **Editing the social link:** `lib/config.ts` → `SOCIAL_LINKS.x`. The X link is shown
 in the navbar and footer; Telegram is intentionally omitted.
@@ -251,7 +239,7 @@ and the UI labels the result as partial or limited data.
 
 ### Tests
 
-`npm test` runs nine offline suites:
+`npm test` runs twelve offline suites:
 
 - **Analysis** — deterministic driver scoring, missing-data and no-data paths.
 - **Resolution** — input validation, address detection, normalization, formatting,
@@ -265,6 +253,10 @@ and the UI labels the result as partial or limited data.
 - **Intelligence data layer** — history identity/freshness gate, provider
   parsing, autocomplete ranking, discovery screens, freshness labels, the
   evidence ledger, and DexScreener pool detail.
+- **Features** — watchlist, compare and market pulse.
+- **Signal model** — indicators, backtest without look-ahead, bias timeline,
+  market board and theme choice.
+- **Alerts** — price-level alert rules.
 
 The test runner uses Node's built-in TypeScript stripping (`--experimental-strip-types`),
 so use Node ≥22.13. No network or API credits are required for these offline suites.
@@ -321,7 +313,9 @@ Upstash — it is one small module behind one function.
 
 8. The engine explains *what the data shows*, not *why the world did it*. It
    cannot see news, listings, unlocks, or wallet flows, and it says so.
-9. It never forecasts direction.
+9. The engine never forecasts direction. The bias is a separate, rule-based
+   lean with a published record, and it has shown no average predictive edge.
+10. Price alerts are checked only while a MOVING tab is open.
 
 ---
 

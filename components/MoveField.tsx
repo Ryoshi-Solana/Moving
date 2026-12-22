@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { formatPercent } from '@/lib/format';
+import { CHART } from '@/lib/chart-colors';
 import type { FieldPoint } from '@/types';
 
 const W = 640;
@@ -11,9 +12,9 @@ const X_LIMIT = 40; // percent
 const Y_LIMIT = 500; // percent
 const X_TICKS = [-20, -5, 0, 5, 20];
 const Y_TICKS = [-50, 0, 100, 400];
-const POS = '#45D68F';
-const NEG = '#F2707A';
-const FLAT = '#9392a8';
+const POS = CHART.pos;
+const NEG = CHART.neg;
+const FLAT = CHART.inkFlat;
 
 /** Signed square-root scale: keeps outliers on the chart without hiding small moves. */
 function sroot(v: number, limit: number): number {
@@ -156,11 +157,11 @@ export function MoveField({ points, asOf, activeId, onPick }: Props) {
             if (hit) onPick(hit.p.symbol);
           }}
         >
-          <rect x={pad.left} y={pad.top} width={W - pad.left - pad.right} height={zeroY - pad.top} fill="rgba(255,255,255,0.018)" />
+          <rect x={pad.left} y={pad.top} width={W - pad.left - pad.right} height={zeroY - pad.top} fill={CHART.wash} />
 
           {X_TICKS.map((t) => (
             <g key={`x${t}`}>
-              <line x1={scale.x(t)} x2={scale.x(t)} y1={pad.top} y2={H - pad.bottom} stroke="rgba(255,255,255,0.05)" />
+              <line x1={scale.x(t)} x2={scale.x(t)} y1={pad.top} y2={H - pad.bottom} stroke={CHART.grid} />
               <text x={scale.x(t)} y={H - pad.bottom + 14 * k} textAnchor="middle" className="num fill-ink-3" style={fs(11)}>
                 {t > 0 ? `+${t}%` : `${t}%`}
               </text>
@@ -168,14 +169,14 @@ export function MoveField({ points, asOf, activeId, onPick }: Props) {
           ))}
           {Y_TICKS.map((t) => (
             <g key={`y${t}`}>
-              <line x1={pad.left} x2={W - pad.right} y1={scale.y(t)} y2={scale.y(t)} stroke="rgba(255,255,255,0.05)" />
+              <line x1={pad.left} x2={W - pad.right} y1={scale.y(t)} y2={scale.y(t)} stroke={CHART.grid} />
               <text x={pad.left - 8} y={scale.y(t) + 4 * k} textAnchor="end" className="num fill-ink-3" style={fs(11)}>
                 {t > 0 ? `+${t}%` : `${t}%`}
               </text>
             </g>
           ))}
-          <line x1={zeroX} x2={zeroX} y1={pad.top} y2={H - pad.bottom} stroke="rgba(255,255,255,0.22)" />
-          <line x1={pad.left} x2={W - pad.right} y1={zeroY} y2={zeroY} stroke="rgba(255,255,255,0.22)" />
+          <line x1={zeroX} x2={zeroX} y1={pad.top} y2={H - pad.bottom} stroke={CHART.gridStrong} />
+          <line x1={pad.left} x2={W - pad.right} y1={zeroY} y2={zeroY} stroke={CHART.gridStrong} />
 
           {inside ? (
             <g className="fill-ink-3" style={fs(12)}>
@@ -194,7 +195,7 @@ export function MoveField({ points, asOf, activeId, onPick }: Props) {
             return (
               <g key={p.id}>
                 <circle cx={x} cy={y} r={r} fill={color} fillOpacity={dim ? 0.18 : 0.5} stroke={color} strokeOpacity={dim ? 0.3 : 0.9} strokeWidth={0.8} />
-                {isActive ? <circle cx={x} cy={y} r={r + 5} fill="none" stroke="#a18bff" strokeWidth={1.5} /> : null}
+                {isActive ? <circle cx={x} cy={y} r={r + 5} fill="none" stroke={CHART.accent} strokeWidth={1.5} /> : null}
                 {labelled.has(p.id) || isActive ? (
                   <text
                     x={x + r + 3}
@@ -202,7 +203,7 @@ export function MoveField({ points, asOf, activeId, onPick }: Props) {
                     className="num fill-ink"
                     style={fs(11)}
                     paintOrder="stroke"
-                    stroke="#11111c"
+                    stroke={CHART.surface}
                     strokeWidth={3 * k}
                     strokeLinejoin="round"
                   >
@@ -216,7 +217,7 @@ export function MoveField({ points, asOf, activeId, onPick }: Props) {
 
         {hovered ? (
           <div
-            className="pointer-events-none absolute z-10 min-w-[160px] -translate-x-1/2 rounded-[6px] border border-line-strong bg-raised px-3 py-2 text-13 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.9)]"
+            className="pointer-events-none absolute z-10 min-w-[160px] -translate-x-1/2 rounded-[6px] border border-line-strong bg-raised px-3 py-2 text-13 shadow-tip"
             style={{ left: `${Math.min(85, Math.max(15, (hovered.x / W) * 100))}%`, top: `calc(${(hovered.y / H) * 100}% + 14px)` }}
           >
             <div className="flex items-baseline justify-between gap-3">

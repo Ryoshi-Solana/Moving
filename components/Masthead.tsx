@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { buttonClass } from '@/components/Button';
+import { Logo } from '@/components/Logo';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { BookmarkIcon, SearchIcon, XIcon } from '@/components/icons';
 import { palette, showFrontSection, useWatchlist } from '@/components/stores';
 import { APP, PUMPFUN_URL, SOCIAL_LINKS } from '@/lib/config';
@@ -23,7 +25,7 @@ export function Masthead() {
 
   return (
     <header className="masthead no-print sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-shell items-center gap-3 px-5 sm:gap-6 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-shell items-center gap-2 px-4 min-[360px]:gap-3 min-[360px]:px-5 sm:gap-6 sm:px-8">
         <Link
           href="/"
           onClick={(event) => {
@@ -32,13 +34,13 @@ export function Masthead() {
           className="flex shrink-0 items-center rounded-[4px]"
           aria-label={`${APP.short} front page`}
         >
-          <Image src="/moving-logo-clean.svg" alt="MOVING" width={210} height={38} priority className="h-7 w-auto sm:h-8" />
+          <Logo id="logo-masthead" className="h-6 w-auto min-[360px]:h-7 sm:h-8" />
         </Link>
 
         <button
           type="button"
           onClick={palette.open}
-          className="group ml-auto flex h-11 min-w-0 items-center gap-3 rounded-[6px] border border-line-strong bg-surface px-3 text-14 text-ink-3 transition-colors duration-state hover:border-white/20 hover:text-ink-2 md:ml-0 md:h-10 md:max-w-[420px] md:flex-1"
+          className="group ml-auto flex h-11 min-w-0 items-center gap-3 rounded-[6px] border border-line-strong bg-surface px-3 text-14 text-ink-3 transition-colors duration-state hover:border-fg/20 hover:text-ink-2 md:ml-0 md:h-10 md:max-w-[420px] md:flex-1"
           aria-label="Search coins or jump to a section"
           aria-keyshortcuts="Control+K Meta+K"
         >
@@ -48,6 +50,9 @@ export function Masthead() {
         </button>
 
         <nav aria-label="Main" className="flex shrink-0 items-center gap-1 sm:gap-2 md:ml-auto">
+          <Link href="/market" className={buttonClass('ghost', 'sm', 'hidden !px-3 sm:inline-flex')}>
+            Market
+          </Link>
           <Link
             href="/#watchlist"
             onClick={(event) => {
@@ -60,6 +65,7 @@ export function Masthead() {
             <span className="hidden lg:inline">Watchlist</span>
             {entries.length ? <span className="num text-12 text-ink-3">{entries.length}</span> : null}
           </Link>
+          <ThemeToggle />
           {SOCIAL_LINKS.x ? (
             <a
               href={SOCIAL_LINKS.x}
@@ -80,7 +86,8 @@ export function Masthead() {
               className={buttonClass('outline', 'sm')}
             >
               <Image src="/moving-mark.svg" alt="" aria-hidden="true" width={16} height={16} className="h-4 w-4" />
-              <span>
+              {/* The mark alone below 360px, where the word would push the bar past the screen. */}
+              <span className="max-[359px]:sr-only">
                 Buy<span className="hidden sm:inline"> $MOVING</span>
               </span>
             </a>

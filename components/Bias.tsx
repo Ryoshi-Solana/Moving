@@ -1,12 +1,16 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
+import { BiasTimeline } from '@/components/BiasTimeline';
+import { ScoreBar } from '@/components/ScoreBar';
 import { alerts, requestNotifications, useAlerts } from '@/components/stores';
 import { SectionHead } from '@/components/ui';
 import { formatPercent, formatPrice } from '@/lib/format';
 import { historyQuery } from '@/lib/history';
 import { describeBacktest } from '@/lib/signal';
+import { STUDY_VERDICT } from '@/lib/study-verdict';
 import { watchKeyFor } from '@/lib/watchlist';
 import type { AssetSnapshot, Backtest, Bias as BiasKind, HistorySource, SignalReading, SignalResponse } from '@/types';
 
@@ -110,6 +114,7 @@ function Loaded({ asset, data, reading }: { asset: AssetSnapshot; data: SignalRe
       </div>
 
       <Levels asset={asset} reading={reading} />
+      {data.timeline ? <BiasTimeline timeline={data.timeline} symbol={asset.symbol} /> : null}
       {data.backtest ? <Test backtest={data.backtest} symbol={asset.symbol} /> : null}
 
       <p className="mt-8 max-w-prose text-13 text-ink-3">
@@ -121,33 +126,12 @@ function Loaded({ asset, data, reading }: { asset: AssetSnapshot; data: SignalRe
         ) : (
           data.venue
         )}
-        , fetched {new Date(data.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. This is a model&apos;s lean, not a forecast. Past results say how the rule behaved, not how it will.
+        , fetched {new Date(data.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. This is a model&apos;s lean, not a forecast: {STUDY_VERDICT}.{' '}
+        <Link href="/methodology" className="link">
+          How it is calculated and how it has scored
+        </Link>
       </p>
     </>
-  );
-}
-
-/** −100 … +100 track with a marker. Position is set once; nothing animates it. */
-function ScoreBar({ score }: { score: number }) {
-  const pos = ((score + 100) / 200) * 100;
-  return (
-    <div className="mt-6" role="img" aria-label={`Score ${score} on a scale from minus 100 to plus 100`}>
-      <div className="relative h-2 rounded-full bg-overlay">
-        <span aria-hidden="true" className="absolute inset-y-0 left-[42.5%] w-px bg-line-strong" />
-        <span aria-hidden="true" className="absolute inset-y-0 left-[57.5%] w-px bg-line-strong" />
-        <span aria-hidden="true" className="absolute inset-y-0 left-1/2 w-px bg-ink-3" />
-        <span
-          aria-hidden="true"
-          className={`absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-2 border-canvas ${score >= 15 ? 'bg-pos' : score <= -15 ? 'bg-neg' : 'bg-ink-2'}`}
-          style={{ left: `calc(${pos}% - 8px)` }}
-        />
-      </div>
-      <div className="num mt-2 flex justify-between text-12 text-ink-3">
-        <span>-100</span>
-        <span className="text-ink">{score > 0 ? '+' : ''}{score}</span>
-        <span>+100</span>
-      </div>
-    </div>
   );
 }
 
@@ -194,7 +178,7 @@ function Levels({ asset, reading }: { asset: AssetSnapshot; reading: SignalReadi
                 await requestNotifications();
                 alerts.add({ key, symbol: asset.symbol, name: asset.name }, r.value, levels.price, r.label);
               }}
-              className="btn btn-outline btn-sm"
+              className="btn btn-outline btn-sm no-print"
             >
               {existing ? 'Alert set' : 'Alert me'}
             </button>
@@ -294,13 +278,13 @@ function Test({ backtest, symbol }: { backtest: Backtest; symbol: string }) {
 }
 
 /**
- * The loaded section is 1,150-2,050px tall depending on width. Reserve the
+ * The loaded section is 1,600-2,600px tall depending on width. Reserve the
  * typical height so the figures, chart and evidence below do not jump when it
  * arrives; the top is drawn like the real content, the rest is plain space.
  */
 function BiasSkeleton() {
   return (
-    <div className="h-[1920px] sm:h-[1425px] lg:h-[1200px]" aria-label="Loading bias" role="status">
+    <div className="h-[2560px] sm:h-[1990px] lg:h-[1750px]" aria-label="Loading bias" role="status">
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-5">
           <div className="skeleton h-3 w-32" />

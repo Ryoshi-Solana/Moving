@@ -146,7 +146,7 @@ export const CommandSearch = forwardRef<HTMLInputElement, Props>(function Comman
                 onChange('');
                 (inputRef as React.RefObject<HTMLInputElement>)?.current?.focus();
               }}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[6px] text-ink-3 transition-[color,background-color,transform] duration-state hover:bg-white/5 hover:text-ink active:scale-90"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[6px] text-ink-3 transition-[color,background-color,transform] duration-state hover:bg-fg/5 hover:text-ink active:scale-90"
               aria-label="Clear search"
             >
               <CloseIcon />
@@ -173,7 +173,7 @@ export const CommandSearch = forwardRef<HTMLInputElement, Props>(function Comman
           id={listId}
           role="listbox"
           aria-label="Matching assets"
-          className="pop absolute inset-x-0 top-[calc(100%+8px)] z-30 overflow-hidden rounded-[10px] border border-line-strong bg-raised py-2 shadow-[0_24px_64px_-24px_rgba(0,0,0,0.9)]"
+          className="pop absolute inset-x-0 top-[calc(100%+8px)] z-30 overflow-hidden rounded-[10px] border border-line-strong bg-raised py-2 shadow-menu"
         >
           {suggestions.map((s, index) => (
             <li

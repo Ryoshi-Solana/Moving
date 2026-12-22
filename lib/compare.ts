@@ -3,80 +3,88 @@ import { formatCompactUsd, formatPercent, formatPrice, formatRatio } from '@/lib
 import type { AnalyzeResponse, Candle } from '@/types';
 
 /**
- * Side-by-side comparison. Pure presentation over two existing analyses: no
- * new scoring, and every row is a figure one of the two dossiers already shows.
+ * Side-by-side comparison of two to four assets. Pure presentation over the
+ * existing analyses: no new scoring, and every row is a figure a dossier
+ * already shows.
  */
+
+export const COMPARE_MAX = 4;
+/** URL parameter per slot, in order. `a` and `b` predate the other two. */
+export const COMPARE_KEYS = ['a', 'b', 'c', 'd'] as const;
+export type CompareKey = (typeof COMPARE_KEYS)[number];
+
+export interface CompareCell {
+  text: string;
+  /** Raw value for colouring; null when not reported. */
+  value: number | null;
+}
 
 export interface CompareRow {
   label: string;
-  a: string;
-  b: string;
-  /** Raw values for colouring and "which is larger"; null when not reported. */
-  aValue: number | null;
-  bValue: number | null;
+  cells: CompareCell[];
   signed: boolean;
 }
 
 const MISSING = 'Not reported';
 
-function row(label: string, a: number | null, b: number | null, fmt: (v: number) => string, signed = false): CompareRow {
-  return { label, a: a === null ? MISSING : fmt(a), b: b === null ? MISSING : fmt(b), aValue: a, bValue: b, signed };
-}
-
-export function compareRows(a: AnalyzeResponse, b: AnalyzeResponse): CompareRow[] {
-  const x = a.asset;
-  const y = b.asset;
+export function compareRows(list: AnalyzeResponse[]): CompareRow[] {
+  const row = (label: string, pick: (d: AnalyzeResponse) => number | null, fmt: (v: number) => string, signed = false): CompareRow => ({
+    label,
+    signed,
+    cells: list.map((d) => {
+      const value = pick(d);
+      return { value, text: value === null ? MISSING : fmt(value) };
+    })
+  });
   const pct = (v: number) => formatPercent(v);
   return [
-    row('Price', x.price, y.price, formatPrice),
-    row('Change, 1h', x.percentChange1h, y.percentChange1h, pct, true),
-    row('Change, 24h', x.percentChange24h, y.percentChange24h, pct, true),
-    row('Change, 7d', x.percentChange7d, y.percentChange7d, pct, true),
-    row('Change, 30d', x.percentChange30d, y.percentChange30d, pct, true),
-    row('Market cap', x.marketCap, y.marketCap, formatCompactUsd),
-    row('24h volume', x.volume24h, y.volume24h, formatCompactUsd),
-    row('Volume vs prior 24h', x.volumeChange24h, y.volumeChange24h, pct, true),
-    row('Volume / market cap', x.volumeToMarketCap, y.volumeToMarketCap, formatRatio),
-    row('Volume confirmation', a.analysis.signals.volumeConfirmation, b.analysis.signals.volumeConfirmation, (v) => v.toFixed(2)),
-    row('Trend alignment', a.analysis.signals.trendAlignment, b.analysis.signals.trendAlignment, (v) => v.toFixed(2))
+    row('Price', (d) => d.asset.price, formatPrice),
+    row('Change, 1h', (d) => d.asset.percentChange1h, pct, true),
+    row('Change, 24h', (d) => d.asset.percentChange24h, pct, true),
+    row('Change, 7d', (d) => d.asset.percentChange7d, pct, true),
+    row('Change, 30d', (d) => d.asset.percentChange30d, pct, true),
+    row('Market cap', (d) => d.asset.marketCap, formatCompactUsd),
+    row('24h volume', (d) => d.asset.volume24h, formatCompactUsd),
+    row('Volume vs prior 24h', (d) => d.asset.volumeChange24h, pct, true),
+    row('Volume / market cap', (d) => d.asset.volumeToMarketCap, formatRatio),
+    row('Volume confirmation', (d) => d.analysis.signals.volumeConfirmation, (v) => v.toFixed(2)),
+    row('Trend alignment', (d) => d.analysis.signals.trendAlignment, (v) => v.toFixed(2))
   ];
 }
 
+const names = (list: AnalyzeResponse[]) => list.map((d) => d.asset.symbol).join(', ');
+
 /**
- * Differences in where and how the two sets of numbers were measured. These
- * come before the figures on the page: comparing a CoinMarketCap aggregate
- * with a single DEX pool is not like for like, and the reader should know.
+ * Differences in where and how the numbers were measured. These come before
+ * the figures on the page: comparing a CoinMarketCap aggregate with a single
+ * DEX pool is not like for like, and the reader should know.
  */
-export function qualityNotes(a: AnalyzeResponse, b: AnalyzeResponse, now = Date.now()): string[] {
+export function qualityNotes(list: AnalyzeResponse[], now = Date.now()): string[] {
   const notes: string[] = [];
-  const srcA = a.asset.dataSource ?? 'CoinMarketCap';
-  const srcB = b.asset.dataSource ?? 'CoinMarketCap';
-  if (srcA !== srcB) {
-    const dex = srcA === 'DexScreener' ? a.asset.symbol : b.asset.symbol;
-    const cmc = srcA === 'DexScreener' ? b.asset.symbol : a.asset.symbol;
+  const dex = list.filter((d) => d.asset.dataSource === 'DexScreener');
+  const cmc = list.filter((d) => d.asset.dataSource !== 'DexScreener');
+  if (dex.length && cmc.length) {
     notes.push(
-      `${dex} is measured on a single DexScreener pool; ${cmc} is CoinMarketCap's aggregate across venues. Volume and market cap are not like for like.`
+      `${names(dex)}: measured on a single DexScreener pool. ${names(cmc)}: CoinMarketCap's aggregate across venues. Volume and market cap are not like for like.`
     );
-  } else if (srcA === 'DexScreener') {
-    notes.push('Both figures describe one DexScreener pool each, not every market the tokens trade on.');
+  } else if (dex.length) {
+    notes.push('Each figure describes one DexScreener pool, not every market the token trades on.');
   }
 
-  for (const side of [a, b]) {
-    const fresh = classifyFreshness(side.asset.lastUpdated, now);
-    if (fresh !== 'fresh') notes.push(`${side.asset.symbol}: ${FRESHNESS_COPY[fresh].toLowerCase()}.`);
-    if (side.analysis.missing.length > 0) {
-      notes.push(`${side.asset.symbol}: not reported by the provider: ${side.analysis.missing.join(', ')}.`);
+  for (const d of list) {
+    const fresh = classifyFreshness(d.asset.lastUpdated, now);
+    if (fresh !== 'fresh') notes.push(`${d.asset.symbol}: ${FRESHNESS_COPY[fresh].toLowerCase()}.`);
+    if (d.analysis.missing.length > 0) {
+      notes.push(`${d.asset.symbol}: not reported by the provider: ${d.analysis.missing.join(', ')}.`);
     }
   }
 
-  if (Boolean(a.history) !== Boolean(b.history)) {
-    const without = a.history ? b.asset.symbol : a.asset.symbol;
-    notes.push(`${without} has no verified price-history venue, so the chart shows one line only.`);
+  const without = list.filter((d) => !d.history);
+  if (without.length && without.length < list.length) {
+    notes.push(`${names(without)}: no verified price-history venue, so not drawn on the chart.`);
   }
-  if (a.analysis.confidence !== b.analysis.confidence) {
-    notes.push(
-      `Data coverage differs: ${a.asset.symbol} is ${a.analysis.confidence}, ${b.asset.symbol} is ${b.analysis.confidence}.`
-    );
+  if (new Set(list.map((d) => d.analysis.confidence)).size > 1) {
+    notes.push(`Data coverage differs: ${list.map((d) => `${d.asset.symbol} is ${d.analysis.confidence}`).join(', ')}.`);
   }
   return notes;
 }
@@ -88,11 +96,20 @@ export function rebase(candles: Candle[]): Array<{ t: number; pct: number }> {
   return candles.filter((c) => Number.isFinite(c.c) && c.c > 0).map((c) => ({ t: c.t, pct: ((c.c - first.c) / first.c) * 100 }));
 }
 
-/** The two queries from a compare URL, sanitised; null when either side is missing. */
-export function parseComparePair(a: string | null, b: string | null): [string, string] | null {
-  const clean = (v: string | null) => (v ?? '').trim().slice(0, 64);
-  const x = clean(a);
-  const y = clean(b);
-  if (!x || !y) return null;
-  return [x, y];
+/** The queries in a compare URL, sanitised, in slot order, empty ones skipped. */
+export function parseCompareList(params: URLSearchParams): string[] {
+  return COMPARE_KEYS.map((k) => (params.get(k) ?? '').trim().slice(0, 64))
+    .filter(Boolean)
+    .slice(0, COMPARE_MAX);
+}
+
+/** What a compare URL should load: a coin on its own is measured against a benchmark. */
+export function compareQueries(params: URLSearchParams): string[] {
+  const list = parseCompareList(params);
+  return list.length === 1 ? [...list, defaultBenchmark(list[0])] : list;
+}
+
+/** The benchmark offered next to a single coin: BTC, or ETH next to BTC. */
+export function defaultBenchmark(query: string): string {
+  return /^(btc|bitcoin)$/i.test(query.trim()) ? 'ETH' : 'BTC';
 }

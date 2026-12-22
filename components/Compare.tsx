@@ -2,86 +2,149 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { buttonClass } from '@/components/Button';
 import { CommandSearch } from '@/components/CommandSearch';
 import { Segmented } from '@/components/Segmented';
 import { changeColor, SectionHead, TONE_RULE, TONE_TEXT } from '@/components/ui';
-import { compareRows, parseComparePair, qualityNotes, rebase } from '@/lib/compare';
+import { COMPARE_KEYS, COMPARE_MAX, compareRows, qualityNotes, rebase, type CompareKey } from '@/lib/compare';
 import { classifyFreshness, FRESHNESS_COPY } from '@/lib/freshness';
 import { formatPercent } from '@/lib/format';
 import { HISTORY_RANGES, historyQuery, isHistoryRange } from '@/lib/history';
+import { CHART } from '@/lib/chart-colors';
 import type { AnalyzeResponse, ApiErrorBody, HistoryRange, HistoryResponse } from '@/types';
 
-type Side = 'a' | 'b';
 type Load = { status: 'empty' } | { status: 'loading'; q: string } | { status: 'done'; q: string; data: AnalyzeResponse } | { status: 'error'; q: string; message: string };
+const EMPTY: Load = { status: 'empty' };
+const ORDINAL = ['First', 'Second', 'Third', 'Fourth'];
+/** One line colour per slot; end labels name the lines, so colour is never the only cue. */
+const COLORS = [CHART.ink, CHART.accent, CHART.series3, CHART.series4];
+const HEAD_TONE = ['text-ink', 'text-accent', 'text-series-3', 'text-series-4'];
 
-const COLORS: Record<Side, string> = { a: '#f3f2f8', b: '#a18bff' };
+function byKey<T>(queries: string[], make: (q: string) => T): Partial<Record<CompareKey, T>> {
+  return Object.fromEntries(queries.map((q, i) => [COMPARE_KEYS[i], make(q)]));
+}
 
 /**
- * Two dossiers reduced to the same rows. Data-quality differences are listed
- * before the figures: a CoinMarketCap aggregate and a single DEX pool are not
- * like for like, and the reader should know that first.
+ * Two to four dossiers reduced to the same rows. Data-quality differences are
+ * listed before the figures: a CoinMarketCap aggregate and a single DEX pool
+ * are not like for like, and the reader should know that first.
  */
-export function Compare() {
-  const [sides, setSides] = useState<Record<Side, Load>>({ a: { status: 'empty' }, b: { status: 'empty' } });
-  const [inputs, setInputs] = useState<Record<Side, string>>({ a: '', b: '' });
+export function Compare({ initial }: { initial: string[] }) {
+  // The queries come from the server, so the first paint already has the right
+  // number of slots and their skeletons, and nothing jumps when data starts.
+  const [count, setCount] = useState(() => Math.max(2, initial.length));
+  // Typed text and loaded data are separate state: typing must not look like new data.
+  const [inputs, setInputs] = useState<Partial<Record<CompareKey, string>>>(() => byKey(initial, (q) => q));
+  const [loads, setLoads] = useState<Partial<Record<CompareKey, Load>>>(() => byKey(initial, (q): Load => ({ status: 'loading', q })));
   const [range, setRange] = useState<HistoryRange>('7D');
-  const controllers = useRef<Partial<Record<Side, AbortController>>>({});
+  const controllers = useRef<Partial<Record<CompareKey, AbortController>>>({});
+  const keys = COMPARE_KEYS.slice(0, count);
+  const loadOf = (key: CompareKey) => loads[key] ?? EMPTY;
 
-  const syncUrl = useCallback((next: Partial<Record<Side, string>>, nextRange?: HistoryRange) => {
+  const setInput = useCallback((key: CompareKey, value: string) => setInputs((s) => ({ ...s, [key]: value })), []);
+  const setLoad = useCallback((key: CompareKey, value: Load) => setLoads((s) => ({ ...s, [key]: value })), []);
+
+  const setParam = useCallback((name: string, value: string) => {
     const url = new URL(window.location.href);
-    for (const side of ['a', 'b'] as const) {
-      const v = next[side];
-      if (v === undefined) continue;
-      if (v) url.searchParams.set(side, v);
-      else url.searchParams.delete(side);
-    }
-    if (nextRange) {
-      if (nextRange === '7D') url.searchParams.delete('range');
-      else url.searchParams.set('range', nextRange);
-    }
+    if (value) url.searchParams.set(name, value);
+    else url.searchParams.delete(name);
     window.history.replaceState(null, '', url);
   }, []);
 
-  const load = useCallback(async (side: Side, raw: string) => {
-    const q = raw.trim().slice(0, 64);
-    if (!q) return;
-    controllers.current[side]?.abort();
-    const controller = new AbortController();
-    controllers.current[side] = controller;
-    setSides((s) => ({ ...s, [side]: { status: 'loading', q } }));
-    setInputs((s) => ({ ...s, [side]: q }));
-    try {
-      const res = await fetch(`/api/analyze?q=${encodeURIComponent(q)}`, { signal: controller.signal, headers: { Accept: 'application/json' } });
-      const body = (await res.json()) as AnalyzeResponse | ApiErrorBody;
-      if (!res.ok || 'error' in body) {
-        setSides((s) => ({ ...s, [side]: { status: 'error', q, message: 'error' in body ? body.error.message : 'Market data is temporarily unavailable.' } }));
-        return;
+  const load = useCallback(
+    async (key: CompareKey, raw: string) => {
+      const q = raw.trim().slice(0, 64);
+      if (!q) return;
+      controllers.current[key]?.abort();
+      const controller = new AbortController();
+      controllers.current[key] = controller;
+      setInput(key, q);
+      setLoad(key, { status: 'loading', q });
+      try {
+        const res = await fetch(`/api/analyze?q=${encodeURIComponent(q)}`, { signal: controller.signal, headers: { Accept: 'application/json' } });
+        const body = (await res.json()) as AnalyzeResponse | ApiErrorBody;
+        if (controller.signal.aborted) return;
+        if (!res.ok || 'error' in body) {
+          setLoad(key, { status: 'error', q, message: 'error' in body ? body.error.message : 'Market data is temporarily unavailable.' });
+          return;
+        }
+        setLoad(key, { status: 'done', q, data: body });
+      } catch {
+        if (!controller.signal.aborted) setLoad(key, { status: 'error', q, message: 'Market data is temporarily unavailable. Try again.' });
       }
-      setSides((s) => ({ ...s, [side]: { status: 'done', q, data: body } }));
-    } catch {
-      if (!controller.signal.aborted) setSides((s) => ({ ...s, [side]: { status: 'error', q, message: 'Market data is temporarily unavailable. Try again.' } }));
-    }
-  }, []);
+    },
+    [setInput, setLoad]
+  );
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const r = params.get('range')?.toUpperCase() ?? null;
+    const r = new URLSearchParams(window.location.search).get('range')?.toUpperCase() ?? null;
     if (isHistoryRange(r)) setRange(r);
-    const a = params.get('a');
-    const b = params.get('b');
-    if (a) void load('a', a);
-    if (b) void load('b', b);
-    const pair = parseComparePair(a, b);
-    if (!pair) window.requestAnimationFrame(() => document.getElementById(a ? 'compare-b' : 'compare-a')?.focus());
-  }, [load]);
+    initial.forEach((q, i) => {
+      setParam(COMPARE_KEYS[i], q);
+      void load(COMPARE_KEYS[i], q);
+    });
+    // Drop slot parameters left over after closing gaps.
+    COMPARE_KEYS.slice(initial.length).forEach((k) => setParam(k, ''));
+    if (initial.length === 0) window.requestAnimationFrame(() => document.getElementById('compare-a')?.focus());
+  }, [initial, load, setParam]);
 
-  const submit = (side: Side) => (q: string) => {
-    syncUrl({ [side]: q.trim() });
-    void load(side, q);
+  const submit = (key: CompareKey) => (q: string) => {
+    setParam(key, q.trim());
+    void load(key, q);
   };
 
-  const a = sides.a.status === 'done' ? sides.a.data : null;
-  const b = sides.b.status === 'done' ? sides.b.data : null;
+  /** Remove a slot and move the later ones up so there are no gaps. */
+  const remove = (index: number) => {
+    COMPARE_KEYS.forEach((k) => controllers.current[k]?.abort());
+    const rest = keys.filter((_, i) => i !== index).map((k) => ({ input: inputs[k] ?? '', load: loadOf(k) }));
+    const nextInputs: Partial<Record<CompareKey, string>> = {};
+    const nextLoads: Partial<Record<CompareKey, Load>> = {};
+    COMPARE_KEYS.forEach((k, i) => {
+      const moved = rest[i];
+      nextInputs[k] = moved?.input ?? '';
+      nextLoads[k] = moved && moved.load.status !== 'loading' ? moved.load : EMPTY;
+      setParam(k, moved && moved.load.status !== 'empty' ? moved.load.q : '');
+    });
+    setInputs(nextInputs);
+    setLoads(nextLoads);
+    setCount(Math.max(2, rest.length));
+    // A slot still loading was aborted by the move; ask again in its new place.
+    rest.forEach((moved, i) => {
+      if (moved.load.status === 'loading') void load(COMPARE_KEYS[i], moved.load.q);
+    });
+  };
+
+  const addBenchmark = (symbol: string) => {
+    const index = keys.findIndex((k) => loadOf(k).status === 'empty');
+    const target = index === -1 ? count : index;
+    if (target >= COMPARE_MAX) return;
+    setCount(Math.max(count, target + 1));
+    submit(COMPARE_KEYS[target])(symbol);
+  };
+
+  // Loaded assets in slot order; a coin entered twice counts once.
+  const loaded = useMemo(() => {
+    const seen = new Set<AnalyzeResponse['asset']['id']>();
+    const list: AnalyzeResponse[] = [];
+    for (const key of COMPARE_KEYS.slice(0, count)) {
+      const l = loads[key];
+      if (l?.status !== 'done' || seen.has(l.data.asset.id)) continue;
+      seen.add(l.data.asset.id);
+      list.push(l.data);
+    }
+    return list;
+  }, [loads, count]);
+
+  const isDuplicate = (index: number) => {
+    const l = loadOf(keys[index]);
+    return l.status === 'done' && keys.slice(0, index).some((k) => {
+      const earlier = loadOf(k);
+      return earlier.status === 'done' && earlier.data.asset.id === l.data.asset.id;
+    });
+  };
+
+  const canAdd = count < COMPARE_MAX || keys.some((k) => loadOf(k).status === 'empty');
+  const benchmarks = ['BTC', 'ETH'].filter((s) => !loaded.some((d) => d.asset.symbol === s));
 
   return (
     <div className="mx-auto max-w-shell px-5 pb-24 sm:px-8">
@@ -89,40 +152,65 @@ export function Compare() {
         <p className="over">Side by side</p>
         <h1 className="display mt-4 text-60 text-ink sm:text-88">Compare</h1>
         <p className="mt-6 max-w-[52ch] text-18 text-ink-2">
-          Two coins, the same figures and the same rules. Differences in how each was measured are listed first.
+          Up to four coins, the same figures and the same rules. Differences in how each was measured are listed first.
         </p>
       </header>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
-        {(['a', 'b'] as const).map((side) => (
-          <div key={side}>
-            <p className="over mb-3 flex items-center gap-2">
-              <span aria-hidden="true" className="h-0.5 w-4" style={{ background: COLORS[side] }} />
-              {side === 'a' ? 'First coin' : 'Second coin'}
-            </p>
+        {keys.map((key, i) => (
+          <div key={key}>
+            <div className="mb-3 flex min-h-[32px] items-center gap-2">
+              <span aria-hidden="true" className="h-0.5 w-4" style={{ background: COLORS[i] }} />
+              <p className="over">{ORDINAL[i]} coin</p>
+              {count > 2 ? (
+                <button type="button" onClick={() => remove(i)} className="btn btn-ghost btn-sm ml-auto">
+                  Remove<span className="sr-only"> {ORDINAL[i].toLowerCase()} coin</span>
+                </button>
+              ) : null}
+            </div>
             <CommandSearch
-              value={inputs[side]}
-              onChange={(v) => setInputs((s) => ({ ...s, [side]: v }))}
-              onSubmit={submit(side)}
-              loading={sides[side].status === 'loading'}
+              value={inputs[key] ?? ''}
+              onChange={(v) => setInput(key, v)}
+              onSubmit={submit(key)}
+              loading={loadOf(key).status === 'loading'}
               recent={[]}
               onClearRecent={() => undefined}
               compact
-              inputId={`compare-${side}`}
-              label={side === 'a' ? 'First coin to compare' : 'Second coin to compare'}
-              placeholder={side === 'a' ? 'First coin, e.g. SOL' : 'Second coin, e.g. ETH'}
+              inputId={`compare-${key}`}
+              label={`${ORDINAL[i]} coin to compare`}
+              placeholder={`${ORDINAL[i]} coin, e.g. ${['SOL', 'ETH', 'BONK', 'LINK'][i]}`}
               action="Load"
             />
-            <SideStatus load={sides[side]} />
+            <SideStatus load={loadOf(key)} duplicate={isDuplicate(i)} />
           </div>
         ))}
       </div>
 
-      {a && b ? (
-        <Comparison a={a} b={b} range={range} onRange={(r) => (setRange(r), syncUrl({}, r))} />
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        {count < COMPARE_MAX ? (
+          <button type="button" onClick={() => setCount(count + 1)} className={buttonClass('secondary', 'sm')}>
+            Add a coin
+          </button>
+        ) : null}
+        {canAdd && benchmarks.length ? (
+          <>
+            <span className="over">Benchmark</span>
+            {benchmarks.map((s) => (
+              <button key={s} type="button" onClick={() => addBenchmark(s)} className="chip">
+                + {s}
+              </button>
+            ))}
+          </>
+        ) : null}
+      </div>
+
+      {keys.some((k) => loadOf(k).status === 'loading') && loaded.length < 2 ? (
+        <div className="skeleton mt-16 h-[100svh]" role="status" aria-label="Loading the comparison" />
+      ) : loaded.length >= 2 ? (
+        <Comparison list={loaded} range={range} onRange={(r) => (setRange(r), setParam('range', r === '7D' ? '' : r))} />
       ) : (
         <p className="mt-16 border-y border-line py-10 text-16 text-ink-2">
-          {a || b ? 'Load a second coin to see the comparison.' : 'Load two coins to compare them.'} Comparisons use the same
+          {loaded.length === 1 ? 'Load a second coin to see the comparison.' : 'Load two coins to compare them.'} Comparisons use the same
           analysis as a dossier; nothing is ranked or recommended.
         </p>
       )}
@@ -130,8 +218,8 @@ export function Compare() {
   );
 }
 
-function SideStatus({ load }: { load: Load }) {
-  if (load.status === 'loading') return <div className="skeleton mt-4 h-16" aria-label={`Loading ${load.q}`} />;
+function SideStatus({ load, duplicate }: { load: Load; duplicate: boolean }) {
+  if (load.status === 'loading') return <div className="skeleton mt-4 h-[77px]" aria-label={`Loading ${load.q}`} />;
   if (load.status === 'error')
     return (
       <p className="mt-4 border-l-2 border-caution pl-4 text-14 text-caution" role="alert">
@@ -140,6 +228,12 @@ function SideStatus({ load }: { load: Load }) {
     );
   if (load.status !== 'done') return null;
   const { asset, analysis } = load.data;
+  if (duplicate)
+    return (
+      <p className="mt-4 border-l-2 border-caution pl-4 text-14 text-caution" role="alert">
+        {asset.symbol} is already in the comparison.
+      </p>
+    );
   return (
     <div className="fade mt-4 border-b border-line pb-4">
       <p className="flex items-baseline justify-between gap-4">
@@ -157,16 +251,17 @@ function SideStatus({ load }: { load: Load }) {
   );
 }
 
-function Comparison({ a, b, range, onRange }: { a: AnalyzeResponse; b: AnalyzeResponse; range: HistoryRange; onRange: (r: HistoryRange) => void }) {
-  const rows = useMemo(() => compareRows(a, b), [a, b]);
-  const notes = useMemo(() => qualityNotes(a, b), [a, b]);
+function Comparison({ list, range, onRange }: { list: AnalyzeResponse[]; range: HistoryRange; onRange: (r: HistoryRange) => void }) {
+  const rows = useMemo(() => compareRows(list), [list]);
+  const notes = useMemo(() => qualityNotes(list), [list]);
+  const wide = list.length > 2;
 
   return (
     <div className="fade">
       <section aria-labelledby="quality-title" className="pt-16">
-        <SectionHead id="quality-title" index="01" title="How the two were measured" />
+        <SectionHead id="quality-title" index="01" title="How they were measured" />
         {notes.length === 0 ? (
-          <p className="mt-4 text-16 text-ink-2">Same provider, both quotes current, no metric missing on either side.</p>
+          <p className="mt-4 text-16 text-ink-2">Same provider, all quotes current, no metric missing.</p>
         ) : (
           <ul className="mt-4 space-y-3">
             {notes.map((n) => (
@@ -180,9 +275,9 @@ function Comparison({ a, b, range, onRange }: { a: AnalyzeResponse; b: AnalyzeRe
 
       <section aria-labelledby="readings-cmp-title" className="pt-16">
         <SectionHead id="readings-cmp-title" index="02" title="Readings" />
-        <div className="grid grid-cols-1 gap-px border-b border-line bg-line md:grid-cols-2">
-          {[a, b].map((d, i) => (
-            <div key={d.asset.id} className={`bg-canvas py-6 ${i === 0 ? 'md:pr-8' : 'md:pl-8'}`}>
+        <div className="grid grid-cols-1 gap-x-16 border-b border-line md:grid-cols-2">
+          {list.map((d) => (
+            <div key={d.asset.id} className="py-6">
               <p className="over">{d.asset.symbol}</p>
               <h3 className={`display mt-2 text-32 ${TONE_TEXT[d.analysis.primary.tone]}`}>{d.analysis.primary.title}</h3>
               <p className="mt-3 text-16 text-ink-2">{d.analysis.verdict}</p>
@@ -193,39 +288,40 @@ function Comparison({ a, b, range, onRange }: { a: AnalyzeResponse; b: AnalyzeRe
 
       <section aria-labelledby="figures-cmp-title" className="pt-16">
         <SectionHead id="figures-cmp-title" index="03" title="Figures" />
+        {wide ? <p className="mt-3 text-13 text-ink-3 sm:hidden">Scroll sideways to see every coin.</p> : null}
         <div className="scroller">
-          <table className="w-full table-fixed border-collapse text-left">
-            <caption className="sr-only">
-              {a.asset.symbol} compared with {b.asset.symbol}
-            </caption>
+          <table className={`w-full table-fixed border-collapse text-left ${wide ? 'min-w-[540px]' : ''}`}>
+            <caption className="sr-only">{list.map((d) => d.asset.symbol).join(', ')} compared</caption>
             <thead>
               <tr className="border-b border-line">
-                <th scope="col" className="over w-[34%] py-3 font-normal sm:w-[40%]">
+                <th scope="col" className={`over sticky left-0 bg-canvas py-3 font-normal ${wide ? 'w-[28%]' : 'w-[34%] sm:w-[40%]'}`}>
                   Figure
                 </th>
-                <th scope="col" className="num py-3 text-right text-14 font-normal text-ink">
-                  {a.asset.symbol}
-                </th>
-                <th scope="col" className="num py-3 text-right text-14 font-normal text-accent">
-                  {b.asset.symbol}
-                </th>
+                {list.map((d, i) => (
+                  <th key={d.asset.id} scope="col" className={`num py-3 text-right text-14 font-normal ${HEAD_TONE[i]}`}>
+                    {d.asset.symbol}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.label} className="border-b border-line">
-                  <th scope="row" className="py-3 pr-4 text-14 font-normal text-ink-2">
+                  <th scope="row" className="sticky left-0 bg-canvas py-3 pr-4 text-14 font-normal text-ink-2">
                     {r.label}
                   </th>
-                  <td className={`num py-3 text-right text-13 sm:text-14 ${r.aValue === null ? 'text-ink-3' : r.signed ? changeColor(r.aValue) : 'text-ink'}`}>{r.a}</td>
-                  <td className={`num py-3 pl-3 text-right text-13 sm:pl-4 sm:text-14 ${r.bValue === null ? 'text-ink-3' : r.signed ? changeColor(r.bValue) : 'text-ink'}`}>{r.b}</td>
+                  {r.cells.map((c, i) => (
+                    <td key={list[i].asset.id} className={`num py-3 pl-3 text-right text-13 sm:pl-4 sm:text-14 ${c.value === null ? 'text-ink-3' : r.signed ? changeColor(c.value) : 'text-ink'}`}>
+                      {c.text}
+                    </td>
+                  ))}
                 </tr>
               ))}
               <tr className="border-b border-line">
-                <th scope="row" className="py-3 pr-4 text-14 font-normal text-ink-2">
+                <th scope="row" className="sticky left-0 bg-canvas py-3 pr-4 text-14 font-normal text-ink-2">
                   Source and quote time
                 </th>
-                {[a, b].map((d) => (
+                {list.map((d) => (
                   <td key={d.asset.id} className="py-3 pl-3 text-right text-13 text-ink-3 [overflow-wrap:anywhere] sm:pl-4">
                     {d.asset.dataSource ?? 'CoinMarketCap'} · {FRESHNESS_COPY[classifyFreshness(d.asset.lastUpdated)].toLowerCase()}
                   </td>
@@ -241,7 +337,7 @@ function Comparison({ a, b, range, onRange }: { a: AnalyzeResponse; b: AnalyzeRe
         <div className="no-print mt-4 flex justify-end">
           <Segmented label="Chart range" options={HISTORY_RANGES} value={range} onChange={onRange} />
         </div>
-        <Rebased a={a} b={b} range={range} />
+        <Rebased list={list} range={range} />
       </section>
     </div>
   );
@@ -249,7 +345,7 @@ function Comparison({ a, b, range, onRange }: { a: AnalyzeResponse; b: AnalyzeRe
 
 type Series = { symbol: string; venue: string | null; points: Array<{ t: number; pct: number }>; note: string | null };
 
-function Rebased({ a, b, range }: { a: AnalyzeResponse; b: AnalyzeResponse; range: HistoryRange }) {
+function Rebased({ list, range }: { list: AnalyzeResponse[]; range: HistoryRange }) {
   const [series, setSeries] = useState<Series[] | null>(null);
   // Draw in CSS pixels so labels stay 12px at every width.
   const frame = useRef<HTMLDivElement>(null);
@@ -276,11 +372,11 @@ function Rebased({ a, b, range }: { a: AnalyzeResponse; b: AnalyzeResponse; rang
         return { symbol: d.asset.symbol, venue: null, points: [], note: 'history unavailable' };
       }
     };
-    void Promise.all([fetchOne(a), fetchOne(b)]).then((s) => {
+    void Promise.all(list.map(fetchOne)).then((s) => {
       if (!controller.signal.aborted) setSeries(s);
     });
     return () => controller.abort();
-  }, [a, b, range]);
+  }, [list, range]);
 
   return (
     <div ref={frame} className="mt-4">
@@ -297,9 +393,9 @@ function RebasedChart({ series, range, width }: { series: Series[]; range: Histo
   const drawn = series.filter((s) => s.points.length > 1);
   const W = width;
   const H = W < 640 ? 220 : 280;
-  const P = { l: 4, r: 72, t: 12, b: 12 };
+  const P = { l: 64, r: 64, t: 12, b: 12 };
   if (drawn.length === 0) {
-    return <p className="border-y border-line py-10 text-16 text-ink-2">No verified price history for either coin in this range.</p>;
+    return <p className="border-y border-line py-10 text-16 text-ink-2">No verified price history for any of these coins in this range.</p>;
   }
   const t0 = Math.min(...drawn.map((s) => s.points[0].t));
   const t1 = Math.max(...drawn.map((s) => s.points[s.points.length - 1].t));
@@ -309,22 +405,19 @@ function RebasedChart({ series, range, width }: { series: Series[]; range: Histo
   const span = hi - lo || 1;
   const x = (t: number) => P.l + ((t - t0) / Math.max(1, t1 - t0)) * (W - P.l - P.r);
   const y = (v: number) => P.t + (1 - (v - lo) / span) * (H - P.t - P.b);
-  const colorFor = (i: number) => (i === 0 ? COLORS.a : COLORS.b);
-  // End labels: keep at least 16px apart so two close finishes stay legible.
+  // End labels: keep them at least 14px apart so close finishes stay legible.
   const ends = series.map((s) => (s.points.length > 1 ? y(s.points[s.points.length - 1].pct) : null));
-  if (ends[0] !== null && ends[1] !== null && Math.abs(ends[0] - ends[1]) < 16) {
-    const mid = (ends[0] + ends[1]) / 2;
-    const up = ends[0] <= ends[1] ? 0 : 1;
-    ends[up] = mid - 8;
-    ends[1 - up] = mid + 8;
-  }
+  const order = ends.flatMap((v, i) => (v === null ? [] : [i])).sort((i, j) => ends[i]! - ends[j]!);
+  for (let n = 1; n < order.length; n++) ends[order[n]] = Math.max(ends[order[n]]!, ends[order[n - 1]]! + 14);
+  const overflow = order.length ? ends[order[order.length - 1]]! - (H - P.b) : 0;
+  if (overflow > 0) order.forEach((i) => (ends[i] = ends[i]! - overflow));
 
   return (
     <figure>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block" role="img" aria-label={`Percent change from the start of the ${range} range: ${drawn.map((s) => `${s.symbol} ${formatPercent(s.points[s.points.length - 1].pct)}`).join(', ')}.`}>
-        <line x1={P.l} x2={W - P.r} y1={y(0)} y2={y(0)} stroke="rgba(255,255,255,0.22)" />
+        <line x1={P.l} x2={W - P.r} y1={y(0)} y2={y(0)} stroke={CHART.gridStrong} />
         {[hi, lo].map((v) => (
-          <text key={v} x={W - P.r + 8} y={y(v) + 4} className="num fill-ink-3" style={{ fontSize: 12 }}>
+          <text key={v} x={0} y={y(v) + 4} className="num fill-ink-3" style={{ fontSize: 12 }}>
             {formatPercent(v)}
           </text>
         ))}
@@ -334,13 +427,13 @@ function RebasedChart({ series, range, width }: { series: Series[]; range: Histo
               <path
                 d={s.points.map((p, j) => `${j ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.pct).toFixed(1)}`).join('')}
                 fill="none"
-                stroke={colorFor(i)}
+                stroke={COLORS[i]}
                 strokeWidth={1.6}
                 strokeLinejoin="round"
                 pathLength={1}
                 className="draw"
               />
-              <text x={W - P.r + 8} y={(ends[i] ?? 0) + 4} className="num" fill={colorFor(i)} style={{ fontSize: 12 }}>
+              <text x={W - P.r + 8} y={(ends[i] ?? 0) + 4} className="num" fill={COLORS[i]} style={{ fontSize: 12 }}>
                 {s.symbol}
               </text>
             </g>
