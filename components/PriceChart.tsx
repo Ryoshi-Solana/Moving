@@ -117,7 +117,7 @@ export function PriceChart({
     <div>
       <SectionHead
         id="price-title"
-        index="02"
+        index="03"
         title="Price history"
         aside={
           summary && data?.status === 'verified' ? (

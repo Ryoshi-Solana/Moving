@@ -37,7 +37,7 @@ const UNAVAILABLE: Record<string, string> = {
 export function Bias({ asset, state }: { asset: AssetSnapshot; state: SignalState }) {
   return (
     <div>
-      <SectionHead id="trend-title" index="03" title="Trend" aside="Which way daily prices have been leaning. A description, not a forecast" />
+      <SectionHead id="trend-title" index="04" title="Trend" aside="Which way daily prices have been leaning. A description, not a forecast" />
       <div className="pt-6">{body()}</div>
     </div>
   );

@@ -76,7 +76,7 @@ app/
   s/[q]/                  share links with a generated preview card
   globals.css             theme tokens (dark and light) and component styles
   api/                    analyze, context, discover, trending, suggest,
-                          history, signal, resilience, watch, card
+                          history, signal, resilience, watch, why, card
 components/               UI; stores.ts holds browser-only state
 services/                 upstream clients (server-only)
 analysis/                 deterministic driver engine for the dossier
@@ -100,6 +100,16 @@ three-year test across 12 coins, regenerated with
 `node --experimental-strip-types scripts/study-model.ts` (needs network). That
 test shows **no average edge over always calling the same direction**, and the
 site says so. Read it as a description of the trend, not a forecast.
+
+Why it moved (`lib/why.ts`, fetched by `services/why-report.ts`, served by
+`/api/why`) finds the stretch of five-minute prices that carried the day
+(`lib/burst.ts`), then compares exactly those minutes with the market, the coin's
+group, futures on Hyperliquid and dYdX, US release times, headlines and, for DEX
+pools, single wallets and paid promotion. No keys are needed. Every source is
+optional and cached; a missing one drops its check. `lib/burst-study.ts` holds the
+record, regenerated with `node --experimental-strip-types scripts/study-burst.ts
+<cache folder>` (needs network). Release dates in `lib/us-releases.ts` run to the
+end of 2027 and need extending after that.
 
 Resilience (`lib/resilience.ts`) ranks a coin's 30-day daily volatility against
 the 30 most traded Coinbase coins, rebuilt hourly by `services/resilience-board.ts`.

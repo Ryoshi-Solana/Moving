@@ -44,7 +44,7 @@ export const QUESTIONS: QuestionDefinition[] = [
     // Low, flat priority: a reliable fallback, not a headline question — it
     // mostly surfaces when quieter assets leave little else to ask.
     priority: () => 28,
-    answer: (ctx) => handlers.topDriver(ctx.asset, s(ctx), ctx.analysis.primary.title, ctx.analysis.primary.explanation)
+    answer: (ctx) => handlers.whyMoved('TOP_DRIVER', "What's driving the move the most?", ctx.why) ?? handlers.topDriver(ctx.asset, s(ctx), ctx.analysis.primary.title, ctx.analysis.primary.explanation)
   },
   {
     id: 'WHY_DROP',
@@ -53,7 +53,7 @@ export const QUESTIONS: QuestionDefinition[] = [
     requires: ['base'],
     isEligible: (ctx) => s(ctx).direction === 'down' && s(ctx).moveSize !== 'quiet',
     priority: (ctx) => 65 + s(ctx).momentumStrength * 25,
-    answer: (ctx) => handlers.whyDrop(ctx.asset, s(ctx))
+    answer: (ctx) => handlers.whyMoved('WHY_DROP', 'Why is this coin dropping?', ctx.why) ?? handlers.whyDrop(ctx.asset, s(ctx))
   },
   {
     id: 'CEX_VS_DEX',

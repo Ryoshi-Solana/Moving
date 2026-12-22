@@ -146,9 +146,9 @@ function watchList(asset: AssetSnapshot, analysis: Analysis): string[] {
 
 function outsideData(asset: AssetSnapshot): string[] {
   const list = [
-    'News, announcements and exchange listings',
+    'Most news, announcements and exchange listings',
     'Social-media attention and influencer activity',
-    'Individual wallet flows, including large holders',
+    'Wallet flows outside the pools and hours checked under Why it moved',
     'Token unlocks and supply schedules'
   ];
   if (asset.dataSource === 'DexScreener') list.push('Activity in other pools for this token: figures describe one pool');

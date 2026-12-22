@@ -262,11 +262,15 @@ export function Workspace() {
           <ErrorNotice error={error} onRetry={() => show(query, 'none', range)} />
         </div>
       ) : null}
+      {/* The key remounts the questions per asset, so follow-up state never leaks between dossiers. */}
       {status === 'done' && result ? (
-        <Dossier data={result} query={query} range={range} onRange={changeRange}>
-          {/* key remounts per asset so follow-up state never leaks between dossiers. */}
-          <Investigation key={result.asset.id} asset={result.asset} analysis={result.analysis} />
-        </Dossier>
+        <Dossier
+          data={result}
+          query={query}
+          range={range}
+          onRange={changeRange}
+          questions={(why) => <Investigation key={result.asset.id} asset={result.asset} analysis={result.analysis} why={why} />}
+        />
       ) : null}
     </div>
   );

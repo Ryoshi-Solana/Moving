@@ -15,6 +15,9 @@ export const HISTORY_RANGES: HistoryRange[] = ['1D', '7D', '30D'];
 /** Maximum relative gap between the venue's last close and MOVING's quote. */
 export const MAX_PRICE_GAP = 0.06;
 
+/** The same for a DEX pool, which is named by its address: only a late price can differ. */
+export const POOL_PRICE_GAP = 0.3;
+
 export interface RangePlan {
   /** Candle width in seconds. */
   interval: number;

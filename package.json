@@ -12,6 +12,7 @@
     "audit:dependencies": "node scripts/audit-dependencies.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "next": "16.5.3",
     "react": "19.2.6",
     "react-dom": "19.2.6",

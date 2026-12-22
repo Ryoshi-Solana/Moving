@@ -52,7 +52,7 @@ const CAVEAT: Record<ResilienceBand, string> = {
 export function Resilience({ asset, signal, group, member }: { asset: AssetSnapshot; member: string | null; signal: SignalState; group: ResilienceState }) {
   return (
     <div>
-      <SectionHead id="resilience-title" index="04" title="Resilience" aside="How calm this coin is next to the most traded coins" />
+      <SectionHead id="resilience-title" index="05" title="Resilience" aside="How calm this coin is next to the most traded coins" />
       <div className="pt-6">{body()}</div>
     </div>
   );
