@@ -4,7 +4,7 @@ import type { BiasSide, BiasTimeline as Timeline } from '@/types';
 
 const FILL: Record<BiasSide, string> = { bullish: 'bg-pos', neutral: 'bg-ink-3/40', bearish: 'bg-neg' };
 const TEXT: Record<BiasSide, string> = { bullish: 'text-pos', neutral: 'text-ink-2', bearish: 'text-neg' };
-const WORD: Record<BiasSide, string> = { bullish: 'Bullish', neutral: 'Neutral', bearish: 'Bearish' };
+const WORD: Record<BiasSide, string> = { bullish: 'Up', neutral: 'No trend', bearish: 'Down' };
 const SHOWN_CHANGES = 4;
 const W = 600;
 const H = 96;
@@ -28,7 +28,7 @@ export function BiasTimeline({ timeline, symbol }: { timeline: Timeline; symbol:
       <div
         className="mt-4"
         role="img"
-        aria-label={`Over ${points.length} days the rule read bullish on ${count('bullish')}, neutral on ${count('neutral')} and bearish on ${count('bearish')}.`}
+        aria-label={`Over ${points.length} days the rule read up on ${count('bullish')}, no clear trend on ${count('neutral')} and down on ${count('bearish')}.`}
       >
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-24 w-full" aria-hidden="true">
           <polyline points={line} fill="none" stroke={CHART.ink} strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />

@@ -7,6 +7,9 @@ import { FRESHNESS_LIMITS } from '@/lib/freshness';
 import { MAX_PRICE_GAP } from '@/lib/history';
 import { MODEL_STUDY } from '@/lib/model-study';
 import { GROUP_MIN_DAYS, GROUP_SIZE, VOL_DAYS } from '@/lib/resilience';
+import { LINK_STUDY } from '@/lib/link-study';
+import { LINK_DAYS, LINK_MIN_R2 } from '@/lib/market-link';
+import { NEWS_DAYS, NEWS_MAX } from '@/lib/news';
 import { RESILIENCE_STUDY } from '@/lib/resilience-study';
 import { pageMeta } from '@/lib/site';
 import { hasEdge } from '@/lib/study-verdict';
@@ -14,7 +17,7 @@ import { HORIZON_DAYS, MIN_CANDLES, MIN_EFFECTIVE_SAMPLES, SIDE_THRESHOLD, STRON
 
 export const metadata: Metadata = pageMeta({
   title: 'Methodology · MOVING',
-  description: 'How MOVING reads a coin, how bias and resilience are calculated, and how those rules have actually scored.',
+  description: 'How MOVING reads a coin, how trend and resilience are calculated, and how those rules have actually scored.',
   path: '/methodology'
 });
 
@@ -26,11 +29,11 @@ const INPUTS = [
 ];
 
 const BANDS = [
-  { label: 'Bullish', range: `+${STRONG_THRESHOLD} to +100` },
-  { label: 'Leaning bullish', range: `+${SIDE_THRESHOLD} to +${STRONG_THRESHOLD - 1}` },
+  { label: 'Uptrend', range: `+${STRONG_THRESHOLD} to +100` },
+  { label: 'Leaning up', range: `+${SIDE_THRESHOLD} to +${STRONG_THRESHOLD - 1}` },
   { label: 'Neutral', range: `−${SIDE_THRESHOLD - 1} to +${SIDE_THRESHOLD - 1}` },
-  { label: 'Leaning bearish', range: `−${STRONG_THRESHOLD - 1} to −${SIDE_THRESHOLD}` },
-  { label: 'Bearish', range: `−100 to −${STRONG_THRESHOLD}` }
+  { label: 'Leaning down', range: `−${STRONG_THRESHOLD - 1} to −${SIDE_THRESHOLD}` },
+  { label: 'Downtrend', range: `−100 to −${STRONG_THRESHOLD}` }
 ];
 
 const points = (hit: number, base: number) => {
@@ -57,6 +60,12 @@ function H2({ id, children }: { id: string; children: React.ReactNode }) {
   );
 }
 
+const LINK_ROWS = [
+  { key: 'explained', label: 'Variation the market part accounted for, all coins' },
+  { key: 'splitShare', label: 'Days a split would have been shown' },
+  { key: 'explainedWhenSplit', label: 'Variation accounted for on those days' }
+] as const;
+
 export default function MethodologyPage() {
   const { pooled, btcFilter, coins } = MODEL_STUDY;
   return (
@@ -66,11 +75,11 @@ export default function MethodologyPage() {
         <p className="over">Methodology</p>
         <h1 className="display mt-4 text-44 text-ink sm:text-60">What is measured, and how well it works</h1>
         <p className="mt-6 text-16 text-ink-2">
-          MOVING keeps measurements, rule-based readings and unknowns apart. This page gives the rules behind the bias and
+          MOVING keeps measurements, rule-based readings and unknowns apart. This page gives the rules behind the trend and
           resilience, where the data comes from, and the record of each rule, including where it fails.
         </p>
 
-        <H2 id="bias">The bias score</H2>
+        <H2 id="trend">The trend score</H2>
         <p className="mt-4 text-16 text-ink-2">
           Four inputs from daily candles, each scored from −100 to +100 and combined by fixed weights into one number. It needs at least{' '}
           {MIN_CANDLES} days of history.
@@ -97,23 +106,23 @@ export default function MethodologyPage() {
         <p className="mt-4 text-16 text-ink-2">
           Every dossier tests the rule on that coin&apos;s recent history (about 300 days). A short window can look good or bad by luck, so here is
           a longer one: {coins.length} large coins, {date(MODEL_STUDY.from)} to {date(MODEL_STUDY.to)}. A call is right when price ended higher
-          (bullish) or lower (bearish) {HORIZON_DAYS} days later. The baseline is calling that same direction every single day.
+          (up calls) or lower (down calls) {HORIZON_DAYS} days later. The baseline is calling that same direction every single day.
         </p>
         <p className="mt-4 rounded-[6px] border border-line-strong bg-surface p-4 text-16 text-ink">
-          Across all coins, bullish calls were right {pooled.bullish.hitRate}% of the time against a {pooled.bullish.baseline}% baseline, and
+          Across all coins, up calls were right {pooled.bullish.hitRate}% of the time against a {pooled.bullish.baseline}% baseline, and
           bearish calls {pooled.bearish.hitRate}% against {pooled.bearish.baseline}%.{' '}
           {hasEdge(pooled)
             ? 'An average this close to the baseline varies a great deal by coin; check the table.'
-            : 'On average the rule has no predictive edge. Read the bias as a description of the current trend, not as a forecast.'}
+            : 'On average the rule has no predictive edge. Read the trend as a description of the current trend, not as a forecast.'}
         </p>
         <table className="mt-6 w-full table-fixed border-collapse text-left">
           <caption className="sr-only">Long-window hit rate by coin, compared with the baseline</caption>
           <thead>
             <tr className="border-b border-line">
               <th scope="col" className="over w-[22%] py-3 font-normal">Coin</th>
-              <th scope="col" className="over py-3 text-right font-normal">Bullish right</th>
+              <th scope="col" className="over py-3 text-right font-normal">Up calls right</th>
               <th scope="col" className="over py-3 text-right font-normal">vs baseline</th>
-              <th scope="col" className="over py-3 text-right font-normal">Bearish right</th>
+              <th scope="col" className="over py-3 text-right font-normal">Down calls right</th>
               <th scope="col" className="over py-3 text-right font-normal">vs baseline</th>
             </tr>
           </thead>
@@ -136,7 +145,7 @@ export default function MethodologyPage() {
 
         <h3 className="mt-10 text-18 font-medium text-ink">Tested and left out: a Bitcoin filter</h3>
         <p className="mt-3 text-16 text-ink-2">
-          We tried ignoring a coin&apos;s call when Bitcoin&apos;s pointed the other way. On the {coins.length - 1} other coins, bullish calls moved
+          We tried ignoring a coin&apos;s call when Bitcoin&apos;s pointed the other way. On the {coins.length - 1} other coins, up calls moved
           from {btcFilter.plain.bullish.hitRate}% to {btcFilter.filtered.bullish.hitRate}% right and bearish calls from{' '}
           {btcFilter.plain.bearish.hitRate}% to {btcFilter.filtered.bearish.hitRate}%. Changes that small are noise, so the rule was not changed.
         </p>
@@ -195,12 +204,48 @@ export default function MethodologyPage() {
           first period to use. A forecast of the coming week&apos;s trading range also fell short of the improvement we had required beforehand.
         </p>
 
+        <H2 id="split">Market or coin</H2>
+        <p className="mt-4 text-16 text-ink-2">
+          &ldquo;The market&rdquo; is the median of the {GROUP_SIZE} most traded coins, the one being read left out. From the last {LINK_DAYS} closed days MOVING
+          measures how far a coin usually moves when the market moves, and how much of its swings that explains. Today&apos;s market move times the first number is
+          the market&apos;s part; the rest is the coin&apos;s own. When the market explains less than {LINK_MIN_R2 * 100}% of a coin&apos;s swings, no split is shown.
+        </p>
+        <table className="mt-6 w-full table-fixed border-collapse text-left">
+          <caption className="sr-only">How much of daily moves the market split accounted for on past days</caption>
+          <thead>
+            <tr className="border-b border-line">
+              <th scope="col" className="over w-[44%] py-3 font-normal">On past days</th>
+              <th scope="col" className="over py-3 text-right font-normal">2017 to 2023</th>
+              <th scope="col" className="over py-3 text-right font-normal">Since 2024</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {LINK_ROWS.map((r) => (
+              <tr key={r.key}>
+                <th scope="row" className="py-3 pr-4 text-14 font-normal text-ink-2">{r.label}</th>
+                <td className="num py-3 text-right text-14 text-ink">{LINK_STUDY.earlier[r.key]}%</td>
+                <td className="num py-3 text-right text-14 text-ink">{LINK_STUDY.recent[r.key]}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-13 text-ink-3">
+          Each day&apos;s response is fitted on the days before it only. &ldquo;Variation&rdquo; is the sum of squared daily moves. The part not accounted for is the
+          coin&apos;s own news, its own traders and noise, and the split cannot tell those apart. It describes what moved together, not what caused what.
+        </p>
+
+        <H2 id="news">Headlines</H2>
+        <p className="mt-4 text-16 text-ink-2">
+          Headlines come from the GDELT Project&apos;s open index of the world&apos;s online news. MOVING keeps the ones from the last {NEWS_DAYS} days that name the
+          coin, shows the newest {NEWS_MAX} and links to the publisher. It does not judge whether they are true or whether they moved the price.
+        </p>
+
         <H2 id="data">Data and checks</H2>
         <ul className="mt-4 space-y-3 text-16 text-ink-2">
           <li>Quotes come from CoinMarketCap for listed coins and DexScreener for on-chain pairs.</li>
           <li>Candles come from Coinbase Exchange, or GeckoTerminal for DEX pools.</li>
           <li>
-            A chart or bias is shown only when the venue&apos;s latest close is within {Math.round(MAX_PRICE_GAP * 100)}% of the quote on screen,
+            A chart or trend is shown only when the venue&apos;s latest close is within {Math.round(MAX_PRICE_GAP * 100)}% of the quote on screen,
             so a different asset with the same ticker is never drawn.
           </li>
           <li>

@@ -26,7 +26,7 @@ const TONE: Record<DriverTone, string> = { positive: '#45D68F', negative: '#F270
 /**
  * GET /api/card?q=SOL
  *
- * A 1200×630 share card for one asset: price, the engine's reading, the bias,
+ * A 1200×630 share card for one asset: price, the engine's reading, the trend,
  * and where the numbers came from. It goes through the same resolver, engine
  * and history gate as the dossier, so a card can never say something the page
  * would not. Anything that fails renders the plain brand card instead of an
@@ -167,7 +167,7 @@ function assetCard(asset: AssetSnapshot, reading: { title: string; tone: DriverT
 
       <div style={{ display: 'flex', gap: 24 }}>
         <Cell label="READING" value={reading.title} color={TONE[reading.tone]} />
-        <Cell label="BIAS" value={bias ? `${bias.label} ${bias.score > 0 ? '+' : ''}${bias.score}` : 'No verified history'} color={biasColor} />
+        <Cell label="TREND" value={bias ? `${bias.label} ${bias.score > 0 ? '+' : ''}${bias.score}` : 'No verified history'} color={biasColor} />
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 22, color: INK3 }}>

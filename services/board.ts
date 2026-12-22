@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { unstable_cache } from 'next/cache';
+
 import { BOARD_COINS, boardRow, type BoardRow } from '@/lib/market-board';
 import { getDailyCandles } from '@/services/price-history';
 
@@ -14,7 +16,9 @@ export interface Board {
 const BATCH = 4;
 
 /** Candles are cached for 15 minutes, so most visits cost no upstream calls. */
-export async function getBoard(): Promise<Board> {
+export const getBoard = unstable_cache(build, ['market-board-v1'], { revalidate: 300 });
+
+async function build(): Promise<Board> {
   const rows: BoardRow[] = [];
   const missing: string[] = [];
   for (let i = 0; i < BOARD_COINS.length; i += BATCH) {

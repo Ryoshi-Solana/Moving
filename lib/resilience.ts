@@ -55,13 +55,13 @@ export function dailyVolatility(candles: Candle[], end = candles.length - 1): nu
 }
 
 /** Calmest first. Pegged tokens are dropped, then the most traded are kept. */
-export function rankGroup(coins: Array<{ symbol: string; volatility: number; dollarVolume: number }>): Array<{ symbol: string; volatility: number }> {
+export function rankGroup<T extends { symbol: string; volatility: number; dollarVolume: number }>(coins: T[]): Array<Omit<T, 'dollarVolume'>> {
   return coins
     .filter((c) => c.volatility >= PEG_VOLATILITY)
     .sort((a, b) => b.dollarVolume - a.dollarVolume)
     .slice(0, GROUP_SIZE)
     .sort((a, b) => a.volatility - b.volatility || a.symbol.localeCompare(b.symbol))
-    .map(({ symbol, volatility }) => ({ symbol, volatility }));
+    .map(({ dollarVolume: _, ...coin }) => coin);
 }
 
 /** Which fifth a 1-based calmness rank falls in. */
@@ -105,4 +105,18 @@ export function describeSize(times: number): string {
   if (times < 1) return 'inside a normal day';
   if (times < 2) return 'larger than a normal day';
   return 'far outside a normal day';
+}
+
+/** Closed daily log returns over the last `days`, as [day start, return]. Gaps are left out. */
+export function dailyReturns(candles: Candle[], days: number): Array<[number, number]> {
+  const last = candles[candles.length - 1];
+  if (!last) return [];
+  const from = last.t - (days - 1) * DAY;
+  const out: Array<[number, number]> = [];
+  for (let i = 1; i < candles.length; i++) {
+    if (candles[i].t >= from && candles[i].t - candles[i - 1].t === DAY) {
+      out.push([candles[i].t, Math.round(Math.log(candles[i].c / candles[i - 1].c) * 1e5) / 1e5]);
+    }
+  }
+  return out;
 }

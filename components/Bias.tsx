@@ -22,10 +22,10 @@ const BIAS_TEXT: Record<BiasKind, string> = {
 };
 
 const UNAVAILABLE: Record<string, string> = {
-  insufficient: 'This asset has too little daily history for a bias. A model needs at least 60 days, and showing one on less would be guessing.',
-  mismatch: "The venue's price does not match this quote, so it may be a different asset with the same ticker. No bias is shown.",
-  stale: "The venue's latest candle is too old to describe today. No bias is shown.",
-  unavailable: 'Daily history could not be loaded just now, so no bias is shown. The rest of the dossier is unaffected.'
+  insufficient: 'This asset has too little daily history for a trend reading. A model needs at least 60 days, and showing one on less would be guessing.',
+  mismatch: "The venue's price does not match this quote, so it may be a different asset with the same ticker. No trend is shown.",
+  stale: "The venue's latest candle is too old to describe today. No trend is shown.",
+  unavailable: 'Daily history could not be loaded just now, so no trend is shown. The rest of the dossier is unaffected.'
 };
 
 /**
@@ -37,17 +37,17 @@ const UNAVAILABLE: Record<string, string> = {
 export function Bias({ asset, state }: { asset: AssetSnapshot; state: SignalState }) {
   return (
     <div>
-      <SectionHead id="bias-title" index="03" title="Bias" aside="A model's lean from daily candles, tested on this coin's own history" />
+      <SectionHead id="trend-title" index="03" title="Trend" aside="Which way daily prices have been leaning. A description, not a forecast" />
       <div className="pt-6">{body()}</div>
     </div>
   );
 
   function body() {
     if (state.status === 'none') {
-      return <p className="max-w-prose text-16 text-ink-2">No verified venue history exists for this asset, so there is no bias. MOVING does not score what it cannot check.</p>;
+      return <p className="max-w-prose text-16 text-ink-2">No verified venue history exists for this asset, so there is no trend reading. MOVING does not score what it cannot check.</p>;
     }
     if (state.status === 'loading') return <BiasSkeleton />;
-    if (state.status === 'error') return <p className="max-w-prose text-16 text-ink-2">The bias could not be loaded just now. The rest of the dossier is unaffected.</p>;
+    if (state.status === 'error') return <p className="max-w-prose text-16 text-ink-2">The trend could not be loaded just now. The rest of the dossier is unaffected.</p>;
     const { data } = state;
     if (data.status !== 'ok' || !data.reading) {
       return <p className="max-w-prose text-16 text-ink-2">{UNAVAILABLE[data.status] ?? UNAVAILABLE.unavailable}</p>;
@@ -128,7 +128,7 @@ function Levels({ asset, reading }: { asset: AssetSnapshot; reading: SignalReadi
     rows.push({
       label: 'Invalidation',
       value: levels.invalidation,
-      note: `Two average daily ranges (${levels.atrPct.toFixed(1)}% each) ${levels.invalidation < levels.price ? 'below' : 'above'} price. Past it, the ${levels.invalidation < levels.price ? 'bullish' : 'bearish'} lean is wrong.`
+      note: `Two average daily ranges (${levels.atrPct.toFixed(1)}% each) ${levels.invalidation < levels.price ? 'below' : 'above'} price. Past it, the ${levels.invalidation < levels.price ? 'upward' : 'downward'} lean is wrong.`
     });
   }
   rows.sort((a, b) => b.value - a.value);
@@ -189,9 +189,9 @@ function Levels({ asset, reading }: { asset: AssetSnapshot; reading: SignalReadi
 
 function Test({ backtest, symbol }: { backtest: Backtest; symbol: string }) {
   const cols: Array<{ side: 'bullish' | 'neutral' | 'bearish'; label: string }> = [
-    { side: 'bullish', label: 'Bullish' },
+    { side: 'bullish', label: 'Up calls' },
     { side: 'neutral', label: 'Neutral' },
-    { side: 'bearish', label: 'Bearish' }
+    { side: 'bearish', label: 'Down calls' }
   ];
   const pct = (v: number | null) => (v === null ? 'n/a' : `${Math.round(v * 100)}%`);
   return (
@@ -267,7 +267,7 @@ function Test({ backtest, symbol }: { backtest: Backtest; symbol: string }) {
  */
 function BiasSkeleton() {
   return (
-    <div className="h-[2380px] sm:h-[1880px] lg:h-[1280px]" aria-label="Loading bias" role="status">
+    <div className="h-[2380px] sm:h-[1880px] lg:h-[1280px]" aria-label="Loading trend" role="status">
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-5">
           <div className="skeleton h-3 w-32" />

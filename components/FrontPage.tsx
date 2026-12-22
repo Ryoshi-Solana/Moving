@@ -267,7 +267,7 @@ function CalmAndWild({ onPick }: { onPick: (symbol: string) => void }) {
         next week, mostly by falling less.
       </p>
       <Link href="/market" className="link mt-2 inline-flex min-h-[44px] items-center text-14">
-        See bias and resilience across the market
+        See trend and resilience across the market
       </Link>
     </aside>
   );

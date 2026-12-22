@@ -93,11 +93,11 @@ export function biasFromScore(score: number): Bias {
 }
 
 export const BIAS_LABEL: Record<Bias, string> = {
-  bullish: 'Bullish',
-  'lean-bullish': 'Leaning bullish',
-  neutral: 'Neutral',
-  'lean-bearish': 'Leaning bearish',
-  bearish: 'Bearish'
+  bullish: 'Uptrend',
+  'lean-bullish': 'Leaning up',
+  neutral: 'No clear trend',
+  'lean-bearish': 'Leaning down',
+  bearish: 'Downtrend'
 };
 
 type Side = BiasSide;
@@ -309,7 +309,7 @@ export function describeBacktest(bt: Backtest, symbol: string): string {
   if (side === 'neutral' || b.n === 0 || b.hitRate === null || b.avgReturn === null) {
     return `Over the last ${bt.days} days of ${symbol} history, price was higher ${HORIZON_DAYS} days later ${Math.round(bt.baseline.upShare * 100)}% of the time (average ${pct(bt.baseline.avgReturn)}). A neutral reading makes no directional claim.`;
   }
-  const word = side === 'bullish' ? 'bullish' : 'bearish';
+  const word = side === 'bullish' ? 'up' : 'down';
   const dir = side === 'bullish' ? 'higher' : 'lower';
   const base = side === 'bullish' ? bt.baseline.upShare : 1 - bt.baseline.upShare;
   const edge = Math.round((b.hitRate - base) * 100);
