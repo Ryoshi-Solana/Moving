@@ -616,15 +616,6 @@ export interface GroupCoin {
   returns: Array<[number, number]>;
 }
 
-export interface NewsItem {
-  title: string;
-  url: string;
-  /** Publisher's domain. */
-  source: string;
-  /** When the news index first saw it, ISO 8601. */
-  seenAt: string;
-}
-
 export interface MarketLink {
   beta: number;
   /** Share of the coin's daily swings that move with the market, 0 to 1. */

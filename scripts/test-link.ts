@@ -1,6 +1,5 @@
 import { LINK_STUDY } from '@/lib/link-study';
 import { describeSplit, linkTo, marketReturns, median, splitMove } from '@/lib/market-link';
-import { cleanTitle, newsUrl, parseNews, validNewsInput } from '@/lib/news';
 import { dailyReturns } from '@/lib/resilience';
 import { parseDayChanges } from '@/services/price-history';
 import type { Candle } from '@/types';
@@ -49,36 +48,11 @@ const changes = parseDayChanges({ 'SOL-USD': { stats_24hour: { open: '100', last
 assert('day change in percent', changes.size === 1 && near(changes.get('SOL'), -5));
 assert('bad stats give nothing', parseDayChanges(null).size === 0);
 
-/* news */
-const art = (title: string, seendate = '20260101T100000Z', url = 'https://example.com/a') => ({ title, url, domain: 'example.com', seendate });
-const items = parseNews(
-  {
-    articles: [
-      art('Solana falls as traders retreat', '20260101T090000Z'),
-      art('SOL ETF sees inflows', '20260101T110000Z'),
-      art('Solana Falls as Traders Retreat !', '20260101T080000Z'),
-      art('Bitcoin slips', '20260101T120000Z'),
-      art('Sol of the party', '20260101T120000Z'),
-      art('Solana scam', '20260101T120000Z', 'javascript:alert(1)'),
-      art('Solana bad date', 'yesterday')
-    ]
-  },
-  'Solana',
-  'SOL'
-);
-assert('only headlines that name the coin, newest first, once each', items.length === 2 && items[0].title === 'SOL ETF sees inflows' && items[1].seenAt === '2026-01-01T09:00:00Z', JSON.stringify(items));
-assert('a short ticker never matches alone', parseNews({ articles: [art('IP rights ruling')] }, 'Story', 'IP').length === 0);
-assert('at most five', parseNews({ articles: Array.from({ length: 9 }, (_, i) => art(`Solana update number ${i}`)) }, 'Solana', 'SOL').length === 5);
-assert('empty and broken answers', parseNews({}, 'Solana', 'SOL').length === 0 && parseNews(null, 'Solana', 'SOL').length === 0);
-assert('tokenised titles are tidied', cleanTitle('Fight over $1 . 1B at Year - End , says Coinbase') === 'Fight over $1.1B at Year-End, says Coinbase', cleanTitle('Fight over $1 . 1B at Year - End , says Coinbase'));
-assert('input is checked', validNewsInput('Shiba Inu', 'SHIB') && !validNewsInput('a" OR "b', 'X') && !validNewsInput('A', 'A') && !validNewsInput('Solana', 'S&L'));
-assert('multi-word names are quoted', decodeURIComponent(newsUrl('Shiba Inu').replace(/\+/g, ' ')).includes('"Shiba Inu" (crypto'));
-
 /* published record */
 for (const [name, p] of Object.entries(LINK_STUDY)) {
   assert(`${name}: shares are percentages`, [p.explained, p.splitShare, p.explainedWhenSplit].every((v) => v > 0 && v <= 100));
   assert(`${name}: enough days`, p.coinDays > 10000);
 }
 
-console.log(`\nMarket link and news: ${passed} passed, ${failed} failed`);
+console.log(`\nMarket link: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
