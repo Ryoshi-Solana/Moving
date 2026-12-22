@@ -5,12 +5,13 @@ import { ImageResponse } from 'next/og';
 
 import { analyze } from '@/analysis/engine';
 import { sanitizeQuery } from '@/lib/asset-input';
-import { historySourceFor } from '@/lib/history';
+import { MAX_PRICE_GAP, POOL_PRICE_GAP, historySourceFor } from '@/lib/history';
 import { formatPercent, formatPrice } from '@/lib/format';
 import { checkRateLimit, clientKeyFromHeaders } from '@/lib/rate-limit';
 import { resolveAsset } from '@/services/resolve-asset';
 import { getSignal } from '@/services/bias';
-import type { AssetSnapshot, DriverTone, SignalResponse } from '@/types';
+import { getWhy } from '@/services/why-report';
+import type { AssetSnapshot, DriverTone, SignalResponse, WhyReport } from '@/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,7 +27,7 @@ const TONE: Record<DriverTone, string> = { positive: '#45D68F', negative: '#F270
 /**
  * GET /api/card?q=SOL
  *
- * A 1200×630 share card for one asset: price, the engine's reading, the trend,
+ * A 1200×630 share card for one asset: price, what moved it, the trend,
  * and where the numbers came from. It goes through the same resolver, engine
  * and history gate as the dossier, so a card can never say something the page
  * would not. Anything that fails renders the plain brand card instead of an
@@ -41,6 +42,7 @@ export async function GET(request: Request): Promise<Response> {
   let asset: AssetSnapshot | null = null;
   let reading: { title: string; tone: DriverTone } | null = null;
   let signal: SignalResponse | null = null;
+  let why: WhyReport | null = null;
   try {
     const query = sanitizeQuery(new URL(request.url).searchParams.get('q'));
     asset = await resolveAsset(query);
@@ -48,14 +50,22 @@ export async function GET(request: Request): Promise<Response> {
     reading = { title: analysis.primary.title, tone: analysis.primary.tone };
     const source = historySourceFor(asset);
     if (source && asset.price !== null) {
-      signal = await Promise.race([getSignal(source, asset.price), new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000))]);
+      const inTime = <T,>(work: Promise<T>) => Promise.race([work, new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000))]);
+      const [read, report] = await Promise.all([
+        inTime(getSignal(source, asset.price)),
+        inTime(getWhy({ source, symbol: asset.symbol, name: asset.name, token: asset.primaryContract?.address ?? null }))
+      ]);
+      signal = read;
+      // The same identity check as the page: another coin's move is never shown.
+      const gap = source.provider === 'coinbase' ? MAX_PRICE_GAP : POOL_PRICE_GAP;
+      if (report?.status === 'ok' && Math.abs(report.lastPrice / asset.price - 1) <= gap) why = report;
     }
   } catch {
     asset = null;
     reading = null;
   }
 
-  const image = asset && reading ? assetCard(asset, reading, signal) : brandCard();
+  const image = asset && reading ? assetCard(asset, reading, signal, why) : brandCard();
   return new ImageResponse(image, {
     ...SIZE,
     fonts: await loadFonts(),
@@ -139,7 +149,7 @@ function Cell({ label, value, color }: { label: string; value: string; color: st
   );
 }
 
-function assetCard(asset: AssetSnapshot, reading: { title: string; tone: DriverTone }, signal: SignalResponse | null) {
+function assetCard(asset: AssetSnapshot, reading: { title: string; tone: DriverTone }, signal: SignalResponse | null, why: WhyReport | null) {
   const change = asset.percentChange24h;
   const bias = signal?.status === 'ok' ? signal.reading : null;
   const biasColor = !bias ? INK3 : bias.score >= 15 ? TONE.positive : bias.score <= -15 ? TONE.negative : INK;
@@ -166,7 +176,7 @@ function assetCard(asset: AssetSnapshot, reading: { title: string; tone: DriverT
       </div>
 
       <div style={{ display: 'flex', gap: 24 }}>
-        <Cell label="READING" value={reading.title} color={TONE[reading.tone]} />
+        {why ? <Cell label="WHY IT MOVED" value={why.short} color={INK} /> : <Cell label="READING" value={reading.title} color={TONE[reading.tone]} />}
         <Cell label="TREND" value={bias ? `${bias.label} ${bias.score > 0 ? '+' : ''}${bias.score}` : 'No verified history'} color={biasColor} />
       </div>
 

@@ -5,6 +5,7 @@ import './globals.css';
 import { AlertsRunner } from '@/components/AlertsRunner';
 import { CommandPalette } from '@/components/CommandPalette';
 import { PhoneNav } from '@/components/PhoneNav';
+import { SiteAnalytics } from '@/components/SiteAnalytics';
 import { APP } from '@/lib/config';
 import { SITE_URL, pageMeta } from '@/lib/site';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PhoneNav />
         <CommandPalette />
         <AlertsRunner />
+        {process.env.VERCEL ? <SiteAnalytics /> : null}
       </body>
     </html>
   );

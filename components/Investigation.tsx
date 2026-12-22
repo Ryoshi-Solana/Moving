@@ -17,7 +17,8 @@ import type {
   AssetSnapshot,
   MarketContext,
   QuestionAnswer,
-  QuestionEngineContext
+  QuestionEngineContext,
+  WhyReport
 } from '@/types';
 
 interface ContextPayload {
@@ -47,7 +48,7 @@ interface AnsweredEntry {
  * both are fetched once on mount and reused for every question that needs
  * them, never re-fetched per click.
  */
-export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analysis: Analysis }) {
+export function Investigation({ asset, analysis, why }: { asset: AssetSnapshot; analysis: Analysis; why: WhyReport | null }) {
   const [context, setContext] = useState<ContextPayload>({ btc: null, global: null });
   const [movers, setMovers] = useState<AssetSnapshot[] | null>(null);
   const [answered, setAnswered] = useState<AnsweredEntry[]>([]);
@@ -80,10 +81,11 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
     () => ({
       asset,
       analysis,
+      why,
       context: { btc: context.btc, global: context.global, movers },
       answeredIds: answered.map((entry) => entry.id)
     }),
-    [asset, analysis, context, movers, answered]
+    [asset, analysis, why, context, movers, answered]
   );
 
   const nextQuestions = useMemo(() => selectQuestions(engineContext, 3), [engineContext]);
@@ -112,7 +114,7 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
         <div>
           <h2 id="follow-up" className="flex items-baseline gap-3">
-            <span className="over">08</span>
+            <span className="over">09</span>
             <span className="display text-32 text-ink">Keep investigating</span>
           </h2>
           <p className="mt-1 text-13 text-ink-3">Questions this data can answer. Each answer shows the numbers it used.</p>

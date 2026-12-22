@@ -5,6 +5,7 @@ import { forwardRef } from 'react';
 
 import { CoinLogo } from '@/components/CoinLogo';
 import { CommandSearch } from '@/components/CommandSearch';
+import { OwnMovers } from '@/components/OwnMovers';
 import { MoveField } from '@/components/MoveField';
 import { useMarketContext, type MarketFeedsPayload } from '@/components/useMarketFeeds';
 import { useResilience } from '@/components/useReadings';
@@ -80,6 +81,7 @@ export const FrontPage = forwardRef<HTMLInputElement, Props>(function FrontPage(
       </section>
 
       <Pulse feeds={feeds} />
+      <OwnMovers onPick={onPick} />
 
       <section aria-labelledby="field-title" className="mx-auto max-w-shell px-5 py-12 sm:px-8 sm:py-16">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8">

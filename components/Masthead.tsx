@@ -46,7 +46,7 @@ export function Masthead() {
         >
           <SearchIcon className="h-[18px] w-[18px] shrink-0" />
           <span className="hidden truncate md:inline">Search coins, jump to a section</span>
-          <kbd className="num ml-auto hidden rounded-[4px] border border-line-strong px-1.5 text-12 text-ink-3 md:inline">{mod} K</kbd>
+          <kbd className="num ml-auto hidden rounded-[4px] border border-line-strong px-1.5 text-12 text-ink-3 whitespace-nowrap lg:inline">{mod} K</kbd>
         </button>
 
         <nav aria-label="Main" className="flex shrink-0 items-center gap-1 sm:gap-2 md:ml-auto">

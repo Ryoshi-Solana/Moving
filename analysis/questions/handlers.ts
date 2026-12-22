@@ -1,6 +1,6 @@
 import { formatCompactUsd, formatPercent, formatRatio } from '@/lib/format';
 import { biggestChange, collectChangeMetrics, fastestOf, readMomentumTrend, readTrendVsWeek } from '@/analysis/questions/shared';
-import type { AssetSnapshot, DataPoint, MarketContext, QuestionAnswer, Signals } from '@/types';
+import type { AssetSnapshot, DataPoint, MarketContext, QuestionAnswer, Signals, WhyReport } from '@/types';
 
 /**
  * Each handler is a pure function: (asset, signals, context) → QuestionAnswer.
@@ -16,6 +16,23 @@ function dp(label: string, value: string, note?: string): DataPoint {
 /* ------------------------------------------------------------------ *
  * A. WHY
  * ------------------------------------------------------------------ */
+
+/** The answer from the five-minute record, when there is one and it found a move. */
+export function whyMoved(id: string, title: string, why: WhyReport | null | undefined): QuestionAnswer | null {
+  if (!why?.move) return null;
+  const checks = why.findings.slice(0, 3).map((f) => f.title.replace(/[.]?$/, '.'));
+  return {
+    id,
+    title,
+    tone: 'neutral',
+    summary: `${why.headline}. ${why.summary}${checks.length > 0 ? ` The checks found: ${checks.join(' ')}` : ''}`,
+    dataUsed: [
+      dp(why.move.isDistinct ? 'Main move' : 'Strongest stretch', formatPercent(why.move.pct)),
+      dp('Typical large coin, same minutes', formatPercent(why.move.marketPct)),
+      dp('Change over 24h', formatPercent(why.dayPct))
+    ]
+  };
+}
 
 export function whyVolumeSpike(asset: AssetSnapshot, s: Signals): QuestionAnswer {
   const confirmation = s.volumeConfirmation ?? 0;

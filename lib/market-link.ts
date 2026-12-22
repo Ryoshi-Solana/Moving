@@ -6,7 +6,7 @@
  * swings that explains (r²) come from the last 90 closed days. Pure functions;
  * scripts/study-link.ts runs the same ones over history.
  */
-import type { MarketLink } from '@/types';
+import type { GroupCoin, MarketLink } from '@/types';
 
 export const LINK_DAYS = 90;
 /** Fewer shared days than this say too little. */
@@ -80,4 +80,38 @@ export function describeSplit(changePct: number, split: MoveSplit): MoveSource {
   if (market >= 2 * own) return 'market';
   if (own >= 2 * market) return 'own';
   return Math.abs(changePct) < 1 ? 'small' : 'both';
+}
+
+export interface OwnMover {
+  symbol: string;
+  change: number;
+  /** Percentage points beyond its usual share of the market's move. */
+  own: number;
+  /** That, in sizes of its normal day. */
+  times: number;
+}
+
+/** Smallest own part, in points and in normal days, worth listing. */
+const OWN_MIN = 2;
+const OWN_MIN_TIMES = 0.8;
+
+/**
+ * Coins whose day the market does not explain, furthest out first, measured
+ * against how much each of them normally swings.
+ */
+export function ownMovers(coins: GroupCoin[], limit = 6): OwnMover[] {
+  const moved = coins.filter((c) => c.change24h !== null);
+  return moved
+    .flatMap((c) => {
+      const others = moved.filter((o) => o !== c);
+      if (others.length < MARKET_MIN_COINS || c.volatility <= 0) return [];
+      const market = median(others.map((o) => o.change24h as number)) as number;
+      const link = linkTo(c.returns, marketReturns(others.map((o) => o.returns)));
+      if (!link) return [];
+      const own = splitMove(c.change24h as number, market, link).own;
+      const times = Math.abs(own) / (c.volatility * 100);
+      return Math.abs(own) >= OWN_MIN && times >= OWN_MIN_TIMES ? [{ symbol: c.symbol, change: c.change24h as number, own, times }] : [];
+    })
+    .sort((a, b) => b.times - a.times)
+    .slice(0, limit);
 }

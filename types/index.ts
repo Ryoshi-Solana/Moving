@@ -443,6 +443,8 @@ export interface QuestionDefinition {
 export interface QuestionEngineContext {
   asset: AssetSnapshot;
   analysis: Analysis;
+  /** What moved it, once the five-minute record has been read. */
+  why?: WhyReport | null;
   context: MarketContext;
   answeredIds: string[];
 }
@@ -660,3 +662,61 @@ export interface PriceAlert {
   triggeredAt: string | null;
   triggeredPrice: number | null;
 }
+
+/* ------------------------------------------------------------------ *
+ * Why it moved
+ * ------------------------------------------------------------------ */
+
+export type WhyCause = 'quiet' | 'release' | 'market' | 'sector' | 'wallet' | 'leverage' | 'both' | 'own';
+
+export interface WhyFinding {
+  id: string;
+  /** Measured in market data, or only a match in time. */
+  grade: 'measured' | 'timing';
+  title: string;
+  detail: string;
+  source?: { label: string; url: string };
+}
+
+export interface WhyMove {
+  /** Unix seconds. */
+  start: number;
+  end: number;
+  pct: number;
+  /** The typical large coin over the same minutes. */
+  marketPct: number | null;
+  /** Volume per bar inside the move against the rest of the day. */
+  volume: number | null;
+  /** Share of the move still in place; negative when it was more than undone. */
+  kept: number;
+  isRunning: boolean;
+  /** It stands out from the day's noise, so its start time means something. */
+  isDistinct: boolean;
+}
+
+export interface WhyReport {
+  status: 'ok';
+  symbol: string;
+  venue: string;
+  venueUrl: string;
+  /** End of the newest bar, unix seconds. */
+  asOf: number;
+  lastPrice: number;
+  t0: number;
+  step: number;
+  dayPct: number;
+  /** Percent from the start of the 24 hours, one value per bar. */
+  line: number[];
+  marketLine: number[] | null;
+  cause: WhyCause;
+  /** A few words, for tight places. */
+  short: string;
+  headline: string;
+  summary: string;
+  move: WhyMove | null;
+  findings: WhyFinding[];
+  /** What was looked for and not found. */
+  checked: string[];
+}
+
+export type WhyResponse = WhyReport | { status: 'unavailable' };

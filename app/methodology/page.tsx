@@ -7,6 +7,7 @@ import { FRESHNESS_LIMITS } from '@/lib/freshness';
 import { MAX_PRICE_GAP } from '@/lib/history';
 import { MODEL_STUDY } from '@/lib/model-study';
 import { GROUP_MIN_DAYS, GROUP_SIZE, VOL_DAYS } from '@/lib/resilience';
+import { BURST_STUDY } from '@/lib/burst-study';
 import { LINK_STUDY } from '@/lib/link-study';
 import { LINK_DAYS, LINK_MIN_R2 } from '@/lib/market-link';
 import { RESILIENCE_STUDY } from '@/lib/resilience-study';
@@ -64,6 +65,14 @@ const LINK_ROWS = [
   { key: 'splitShare', label: 'Days a split would have been shown' },
   { key: 'explainedWhenSplit', label: 'Variation accounted for on those days' }
 ] as const;
+
+const RELEASE_ROWS = [
+  { label: 'Inflation report (CPI)', day: BURST_STUDY.cpi },
+  { label: 'Jobs report', day: BURST_STUDY.jobs },
+  { label: 'Fed rate decision', day: BURST_STUDY.fed },
+  { label: 'Ordinary weekday, 08:30 New York', day: BURST_STUDY.ordinaryMorning },
+  { label: 'Ordinary weekday, 14:00 New York', day: BURST_STUDY.ordinaryAfternoon }
+];
 
 export default function MethodologyPage() {
   const { pooled, btcFilter, coins } = MODEL_STUDY;
@@ -203,6 +212,61 @@ export default function MethodologyPage() {
           first period to use. A forecast of the coming week&apos;s trading range also fell short of the improvement we had required beforehand.
         </p>
 
+        <H2 id="why">Why it moved</H2>
+        <p className="mt-4 text-16 text-ink-2">
+          MOVING first looks for the moment. From five-minute prices it finds the stretch that carries most of the last 24 hours and asks whether chance could have made it:
+          the day&apos;s own returns are put in random order, and redrawn from the rest of the day, hundreds of times. Only a stretch that chance rarely matches gets a start time; a surge in volume at the same moment lowers the bar.
+          On Bitcoin that was {BURST_STUDY.withMainMove}% of days since 2024. On pure random price noise the test is fooled {BURST_STUDY.falseAlarms}% of the time.
+        </p>
+        <p className="mt-4 text-16 text-ink-2">Then it checks, over exactly those minutes:</p>
+        <ul className="mt-4 space-y-3 text-16 text-ink-2">
+          <li>
+            <span className="text-ink">The market.</span> The median of eleven large coins, the one being read left out, scaled by how the coin usually follows the market.
+          </li>
+          <li>
+            <span className="text-ink">The coin&apos;s group.</span> Privacy coins, memecoins and so on, from a short fixed list, compared over 24 hours.
+          </li>
+          <li>
+            <span className="text-ink">Leverage or spot.</span> How far futures on Hyperliquid traded from the spot price, ranked against the 14 days before, and whether open positions on
+            dYdX shrank. Both are public venues and only a sample of all futures trading.
+          </li>
+          <li>
+            <span className="text-ink">Scheduled news.</span> US inflation and jobs reports and Federal Reserve decisions, from the official calendars.
+          </li>
+          <li>
+            <span className="text-ink">Headlines.</span> Titles from The Daily Hodl that name the coin, and SEC releases about crypto. Most publishers do not allow reuse, so most news is not seen.
+          </li>
+          <li>
+            <span className="text-ink">Wallets and paid promotion.</span> For DEX pools: how much of the move a single wallet accounts for, and whether someone paid DexScreener to promote the token.
+          </li>
+        </ul>
+        <p className="mt-4 text-16 text-ink-2">
+          Every finding is marked <span className="text-accent">Measured</span>, when it describes the trading itself, or <span className="text-caution">Timing only</span>, when
+          something happened just before. Neither proves a cause. The table shows why timing is worth reading but not enough on its own.
+        </p>
+        <table className="mt-6 w-full table-fixed border-collapse text-left">
+          <caption className="sr-only">What Bitcoin did when scheduled US releases came out, against ordinary weekdays</caption>
+          <thead>
+            <tr className="border-b border-line">
+              <th scope="col" className="over w-[44%] py-3 font-normal">Bitcoin since 2024</th>
+              <th scope="col" className="over py-3 text-right font-normal">First 5 min</th>
+              <th scope="col" className="over py-3 text-right font-normal">Began the day&apos;s move</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {RELEASE_ROWS.map((r) => (
+              <tr key={r.label}>
+                <th scope="row" className="py-3 pr-4 text-14 font-normal text-ink-2">{r.label}</th>
+                <td className="num py-3 text-right text-14 text-ink">±{r.day.firstFiveMinutes}%</td>
+                <td className="num py-3 text-right text-14 text-ink">
+                  {r.day.hits} of {r.day.days}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-13 text-ink-3">First 5 min is the median size of the move, either way. Measured to {date(BURST_STUDY.to)}.</p>
+
         <H2 id="split">Market or coin</H2>
         <p className="mt-4 text-16 text-ink-2">
           &ldquo;The market&rdquo; is the median of the {GROUP_SIZE} most traded coins, the one being read left out. From the last {LINK_DAYS} closed days MOVING
@@ -250,7 +314,7 @@ export default function MethodologyPage() {
 
         <H2 id="limits">What none of this can see</H2>
         <p className="mt-4 text-16 text-ink-2">
-          News, listings, token unlocks, social attention and wallet flows are not in price and volume data. They can move a price before any
+          Most news, exchange listings, token unlocks, posts on social media and trades on other venues are not in the data used here. They can move a price before any
           rule here reacts. Nothing on MOVING is financial advice.
         </p>
         <p className="mt-8 text-14">

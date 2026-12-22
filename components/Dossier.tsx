@@ -9,13 +9,14 @@ import { BookmarkIcon, CheckIcon, CompareIcon, CopyLinkIcon, LinkIcon, PrintIcon
 import { Bias } from '@/components/Bias';
 import { CoinLogo } from '@/components/CoinLogo';
 import { MoveSplit } from '@/components/MoveSplit';
-import { NewsLinks } from '@/components/NewsLinks';
 import { PriceChart } from '@/components/PriceChart';
 import { Resilience } from '@/components/Resilience';
 import { MoveProfile, SignalGauges } from '@/components/Signals';
 import { useWatchlist, watchlist } from '@/components/stores';
 import { changeColor, Figure, Row, SectionHead, stagger, TONE_RULE, TONE_TEXT } from '@/components/ui';
 import { useMarketContext } from '@/components/useMarketFeeds';
+import { useWhy, type WhyState } from '@/components/useWhy';
+import { Why } from '@/components/Why';
 import { useResilience, useSignal, type ResilienceState, type SignalState } from '@/components/useReadings';
 import { APP } from '@/lib/config';
 import { classifyFreshness, FRESHNESS_COPY, type Freshness } from '@/lib/freshness';
@@ -32,9 +33,10 @@ import {
 } from '@/lib/format';
 import { BAND_LABEL, describeSize, groupSymbol, placeInGroup, timesNormal } from '@/lib/resilience';
 import { reopenQuery, watchKeyFor } from '@/lib/watchlist';
-import type { AnalyzeResponse, Driver, EvidenceReport, HistoryRange } from '@/types';
+import type { AnalyzeResponse, Driver, EvidenceReport, HistoryRange, WhyReport } from '@/types';
 
 export const DOSSIER_SECTIONS = [
+  { id: 'why', label: 'Why' },
   { id: 'reading', label: 'Reading' },
   { id: 'price', label: 'Price' },
   { id: 'trend', label: 'Trend' },
@@ -47,7 +49,7 @@ export const DOSSIER_SECTIONS = [
 
 /**
  * The investigation dossier. Reading order: who and how much → every reading at a
- * glance → the answer and its figures → price → bias → resilience → evidence
+ * glance → why it moved → the reading and its figures → price → bias → resilience → evidence
  * for and against → signal readings → sources. Every number is a reported or explicitly derived value; a value
  * the provider did not report says so instead of showing a zero.
  */
@@ -56,19 +58,20 @@ export function Dossier({
   query,
   range,
   onRange,
-  children
+  questions
 }: {
   data: AnalyzeResponse;
   query: string;
   range: HistoryRange;
   onRange: (range: HistoryRange) => void;
   /** The follow-up questions block, rendered as the last section. */
-  children?: React.ReactNode;
+  questions: (why: WhyReport | null) => React.ReactNode;
 }) {
   const { asset, analysis } = data;
   const evidence = useMemo(() => buildEvidence(asset, analysis), [asset, analysis]);
   const signal = useSignal(data.history ?? null, asset.price);
   const group = useResilience();
+  const why = useWhy(data.history ?? null, asset);
 
   return (
     <article aria-labelledby="dossier-title" className="pb-8">
@@ -77,14 +80,17 @@ export function Dossier({
       </p>
       <div className="enter" style={stagger(0)}>
         <DossierHeader data={data} query={query} />
-        <Glance data={data} signal={signal} group={group} />
+        <Glance data={data} why={why} signal={signal} group={group} />
       </div>
       <SectionIndex />
 
-      <section id="reading" aria-labelledby="reading-title" className="enter pt-10 sm:pt-12" style={stagger(1)}>
-        <Reading data={data} />
+      <section id="why" aria-labelledby="why-title" className="enter pt-10 sm:pt-12" style={stagger(1)}>
+        <Why asset={asset} state={why} />
         <MoveSplit asset={asset} member={groupSymbol(data.history)} signal={signal} group={group} />
-        <NewsLinks asset={asset} />
+      </section>
+
+      <section id="reading" aria-labelledby="reading-title" className="pt-16">
+        <Reading data={data} />
         <div id="figures" className="scroll-mt-32 pt-10">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 pb-3 text-13">
             <h3 className="text-16 font-medium text-ink">Key figures</h3>
@@ -107,12 +113,12 @@ export function Dossier({
       </section>
 
       <section id="evidence" aria-labelledby="evidence-title" className="pt-16">
-        <SectionHead id="evidence-title" index="05" title="Evidence" aside="What the reading rests on, and what cuts against it" />
+        <SectionHead id="evidence-title" index="06" title="Evidence" aside="What the reading rests on, and what cuts against it" />
         <Evidence evidence={evidence} />
       </section>
 
       <section id="readings" aria-labelledby="readings-title" className="pt-16">
-        <SectionHead id="readings-title" index="06" title="Signal readings" aside="The engine's inputs, on its own thresholds" />
+        <SectionHead id="readings-title" index="07" title="Signal readings" aside="The engine's inputs, on its own thresholds" />
         <div className="grid grid-cols-1 gap-px border-b border-line bg-line md:grid-cols-3">
           <div className="bg-canvas py-6 md:pr-8">
             <MoveProfile asset={asset} />
@@ -127,12 +133,12 @@ export function Dossier({
       </section>
 
       <section id="sources" aria-labelledby="sources-title" className="pt-16">
-        <SectionHead id="sources-title" index="07" title="Sources and data used" />
+        <SectionHead id="sources-title" index="08" title="Sources and data used" />
         <Sources data={data} />
       </section>
 
       <section id="questions" aria-labelledby="follow-up" className="no-print pt-16">
-        {children}
+        {questions(why.status === 'done' ? why.why : null)}
       </section>
     </article>
   );
@@ -253,7 +259,7 @@ function DossierHeader({ data, query }: { data: AnalyzeResponse; query: string }
 }
 
 /** Every reading on one line, each a link to where it is explained. */
-function Glance({ data, signal, group }: { data: AnalyzeResponse; signal: SignalState; group: ResilienceState }) {
+function Glance({ data, why, signal, group }: { data: AnalyzeResponse; why: WhyState; signal: SignalState; group: ResilienceState }) {
   const { asset, analysis } = data;
   const loadingSignal = signal.status === 'loading';
   const read = signal.status === 'done' && signal.data.status === 'ok' ? signal.data.reading : null;
@@ -264,7 +270,16 @@ function Glance({ data, signal, group }: { data: AnalyzeResponse; signal: Signal
   const none = { value: 'No verified history', className: 'text-ink-3', note: 'Not scored' };
 
   const cells: Array<{ href: string; label: string; loading?: boolean; value: string; className: string; note: string }> = [
-    { href: '#reading', label: 'Reading', value: analysis.primary.title, className: TONE_TEXT[analysis.primary.tone], note: 'Last 24 hours' },
+    why.status === 'done' || why.status === 'loading'
+      ? {
+          href: '#why',
+          label: 'Why it moved',
+          loading: why.status === 'loading',
+          value: why.status === 'done' ? why.why.short : '',
+          className: 'text-ink',
+          note: why.status === 'done' && why.why.move?.isDistinct ? `From ${new Date(why.why.move.start * 1000).toISOString().slice(11, 16)} UTC` : 'Last 24 hours'
+        }
+      : { href: '#reading', label: 'Reading', value: analysis.primary.title, className: TONE_TEXT[analysis.primary.tone], note: 'Last 24 hours' },
     {
       href: '#resilience',
       label: "Today's size",
@@ -317,7 +332,7 @@ function Glance({ data, signal, group }: { data: AnalyzeResponse; signal: Signal
 
 /** Section index that stays under the masthead and marks the section in view. */
 function SectionIndex() {
-  const [current, setCurrent] = useState<string>('reading');
+  const [current, setCurrent] = useState<string>('why');
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
@@ -394,10 +409,10 @@ function Reading({ data }: { data: AnalyzeResponse }) {
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
       <div className="lg:col-span-8">
         <p className="over flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span>01 · Primary reading</span>
+          <span>02 · Primary reading</span>
           <span className={confidence.className}>{confidence.text}</span>
         </p>
-        <h2 id="reading-title" className={`display mt-4 text-44 sm:text-60 ${TONE_TEXT[analysis.primary.tone]}`}>
+        <h2 id="reading-title" className={`display mt-4 text-32 sm:text-44 ${TONE_TEXT[analysis.primary.tone]}`}>
           {analysis.primary.title}
         </h2>
         <p className="mt-6 max-w-prose text-18 text-ink">{analysis.verdict}</p>
