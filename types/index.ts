@@ -597,6 +597,8 @@ export interface SignalResponse {
   timeline: BiasTimeline | null;
   /** Standard deviation of the last 30 closed daily returns (0.03 = 3%). */
   volatility: number | null;
+  /** [day start, log return] for the last 90 closed days. */
+  returns: Array<[number, number]>;
   fetchedAt: string;
 }
 
@@ -606,9 +608,33 @@ export interface SignalResponse {
 
 export type ResilienceBand = 'calm' | 'middle' | 'wild';
 
+export interface GroupCoin {
+  symbol: string;
+  volatility: number;
+  /** Rolling 24h change in percent, refreshed every couple of minutes. */
+  change24h: number | null;
+  returns: Array<[number, number]>;
+}
+
+export interface NewsItem {
+  title: string;
+  url: string;
+  /** Publisher's domain. */
+  source: string;
+  /** When the news index first saw it, ISO 8601. */
+  seenAt: string;
+}
+
+export interface MarketLink {
+  beta: number;
+  /** Share of the coin's daily swings that move with the market, 0 to 1. */
+  r2: number;
+  days: number;
+}
+
 export interface ResilienceBoard {
   /** The reference group, calmest first. */
-  coins: Array<{ symbol: string; volatility: number }>;
+  coins: GroupCoin[];
   fetchedAt: string;
 }
 

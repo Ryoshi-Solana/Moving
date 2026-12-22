@@ -29,7 +29,7 @@ If a piece of text is a claim, it is editorial. If it is a measurement, it is te
 | Home: method | How a reading is built, in three columns. |
 | Dossier (`/?q=`) | Replaces the front page. Masthead row with actions (watch, compare, copy link, print), a section index that stays in view, then: The reading, Key figures, Price, Evidence, Readings, Sources, Questions. |
 | Compare (`/compare?a=&b=&c=&d=`) | Two to four dossiers reduced to the same rows, with data-quality differences called out before the numbers. A single coin is paired with BTC (or ETH next to BTC). |
-| Market (`/market`) | The bias rule on 12 large coins: BTC and ETH as benchmarks, breadth, side changes this week, ranked table. |
+| Market (`/market`) | The trend rule on 12 large coins: BTC and ETH as benchmarks, breadth, side changes this week, ranked table. |
 | Methodology (`/methodology`) | Inputs, weights, thresholds, data checks and the long-window record, including what did not work. |
 
 ## Type
@@ -99,7 +99,7 @@ negative on overlay). Charts read the same variables (`lib/chart-colors.ts`).
 
 - Every number has a source and a time within one glance.
 - No emoji, no gradient text, no glow, no glassmorphism, no stock imagery.
-- The bias is a described lean with its record beside it, never advice to buy or sell. No wallet or trading features.
+- The trend is a described lean with its record beside it, never advice to buy or sell. No wallet or trading features.
 - Print produces a clean black-on-white dossier with sources and timestamps.
 
 ## Logo
@@ -110,16 +110,16 @@ Files: `public/moving-mark.svg`, `moving-logo-clean.svg`, `moving-favicon.svg`, 
 favicon, token logo and the X banner. In the app the lockup is inline SVG (`components/Logo.tsx`) so the
 wordmark follows the theme.
 
-## Bias, levels and alerts
+## Trend, levels and alerts
 
-The dossier's second section is the bias: a direction, a score from -100 to +100, the four inputs it is made
+The dossier's second section is the trend: a direction, a score from -100 to +100, the four inputs it is made
 of, the levels that would prove it wrong, and a walk-forward test of the same rule on the same asset. It is the
 site's one opinion, so it is the one claim that always ships with its own track record. Rules:
 
 - The score at day i sees only candles up to day i (tested), so the backtest cannot peek.
 - The comparison is always "calling every single day this direction", never a coin flip.
 - Fewer than eight independent 7-day windows is called out as too few to lean on.
-- If the venue's price does not match the quote, or history is short or stale, no bias is produced at all.
+- If the venue's price does not match the quote, or history is short or stale, no trend is produced at all.
 - Alerts are price levels stored in the browser and checked while a tab is open; the page says so.
 - Share links (`/s/SYMBOL`) carry a generated 1200x630 card built from the same resolver, engine and history
   gate as the dossier.
@@ -127,7 +127,7 @@ site's one opinion, so it is the one claim that always ships with its own track 
 ## Second edition
 
 - **Front page.** The hero's right half carries the lead: the most active coins. The scatter is paired with the calm and wild ends of the resilience ranking.
-- **Dossier.** The price sits in the header. Under it, one row holds every reading (today's reading, its size next to a normal day, bias, resilience), each linking to its section. Order: reading and figures, price, bias, resilience, evidence, signals, sources, questions.
+- **Dossier.** The price sits in the header. Under it, one row holds every reading (today's reading, its size next to a normal day, trend, resilience), each linking to its section. Order: reading and figures, price, trend, resilience, evidence, signals, sources, questions.
 - **Section heads** are set in the display serif at 32px, so a long page can be scanned.
 - **Phones** get a fixed bottom bar: Home, Market, Compare, Watchlist.
 - **Charts** are drawn in CSS pixels, so axis text is 12px at every width. A chart label may not cover another coin's dot, and a score is printed under its marker.

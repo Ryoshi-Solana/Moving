@@ -55,7 +55,7 @@ assert('pegged token is excluded', !group.some((c) => c.symbol === 'PEG'));
 assert('calmest first', group.every((c, i) => i === 0 || group[i - 1].volatility <= c.volatility));
 assert('fifths of 30 are 6 and 6', [1, 6].every((r) => bandFor(r, 30) === 'calm') && [7, 24].every((r) => bandFor(r, 30) === 'middle') && [25, 30].every((r) => bandFor(r, 30) === 'wild'));
 
-const board: ResilienceBoard = { coins: Array.from({ length: 30 }, (_, i) => ({ symbol: `S${i}`, volatility: 0.02 + i / 1000 })), fetchedAt: '2026-01-01T00:00:00Z' };
+const board: ResilienceBoard = { coins: Array.from({ length: 30 }, (_, i) => ({ symbol: `S${i}`, volatility: 0.02 + i / 1000, change24h: 0, returns: [] })), fetchedAt: '2026-01-01T00:00:00Z' };
 const member = placeInGroup('S0', 0.02, board);
 assert('member is not compared with itself', member.rank === 1 && member.total === 30 && member.others === 29 && member.wilder === 29 && member.inGroup && member.band === 'calm');
 const outsider = placeInGroup('NEW', 0.5, board);

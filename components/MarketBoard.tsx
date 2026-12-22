@@ -10,7 +10,7 @@ import type { Board } from '@/services/board';
 
 const SIDE_TEXT: Record<BiasSide, string> = { bullish: 'text-pos', neutral: 'text-ink-2', bearish: 'text-neg' };
 const SIDE_FILL: Record<BiasSide, string> = { bullish: 'bg-pos', neutral: 'bg-ink-3', bearish: 'bg-neg' };
-const SIDE_WORD: Record<BiasSide, string> = { bullish: 'bullish', neutral: 'neutral', bearish: 'bearish' };
+const SIDE_WORD: Record<BiasSide, string> = { bullish: 'up', neutral: 'no trend', bearish: 'down' };
 
 const day = (t: number) => new Date(t * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const dossier = (symbol: string) => `/?q=${encodeURIComponent(symbol)}`;
@@ -73,8 +73,8 @@ export function MarketBoard({ board }: { board: Board }) {
           )}
         </div>
         <p className="mt-3 text-14 text-ink-2">
-          <span className="num text-pos">{counts.bullish}</span> bullish, <span className="num text-ink">{counts.neutral}</span> neutral,{' '}
-          <span className="num text-neg">{counts.bearish}</span> bearish.
+          <span className="num text-pos">{counts.bullish}</span> trending up, <span className="num text-ink">{counts.neutral}</span> with no clear trend,{' '}
+          <span className="num text-neg">{counts.bearish}</span> trending down.
         </p>
       </section>
 
@@ -103,13 +103,13 @@ export function MarketBoard({ board }: { board: Board }) {
 
       <section className="mt-12" aria-labelledby="board-title">
         <h2 id="board-title" className="over">
-          All coins, most bullish first
+          All coins, strongest uptrend first
         </h2>
         <table className="mt-4 w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-line">
               <th scope="col" className="over py-3 font-normal">Coin</th>
-              <th scope="col" className="over py-3 font-normal">Bias</th>
+              <th scope="col" className="over py-3 font-normal">Trend</th>
               <th scope="col" className="over hidden py-3 text-right font-normal md:table-cell">Price</th>
               <th scope="col" className="over py-3 text-right font-normal">7d</th>
               <th scope="col" className="over hidden py-3 text-right font-normal sm:table-cell">30d</th>

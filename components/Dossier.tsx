@@ -8,6 +8,8 @@ import { Button, buttonClass } from '@/components/Button';
 import { BookmarkIcon, CheckIcon, CompareIcon, CopyLinkIcon, LinkIcon, PrintIcon } from '@/components/icons';
 import { Bias } from '@/components/Bias';
 import { CoinLogo } from '@/components/CoinLogo';
+import { MoveSplit } from '@/components/MoveSplit';
+import { NewsLinks } from '@/components/NewsLinks';
 import { PriceChart } from '@/components/PriceChart';
 import { Resilience } from '@/components/Resilience';
 import { MoveProfile, SignalGauges } from '@/components/Signals';
@@ -35,7 +37,7 @@ import type { AnalyzeResponse, Driver, EvidenceReport, HistoryRange } from '@/ty
 export const DOSSIER_SECTIONS = [
   { id: 'reading', label: 'Reading' },
   { id: 'price', label: 'Price' },
-  { id: 'bias', label: 'Bias' },
+  { id: 'trend', label: 'Trend' },
   { id: 'resilience', label: 'Resilience' },
   { id: 'evidence', label: 'Evidence' },
   { id: 'readings', label: 'Signals' },
@@ -81,6 +83,8 @@ export function Dossier({
 
       <section id="reading" aria-labelledby="reading-title" className="enter pt-10 sm:pt-12" style={stagger(1)}>
         <Reading data={data} />
+        <MoveSplit asset={asset} member={groupSymbol(data.history)} signal={signal} group={group} />
+        <NewsLinks asset={asset} />
         <div id="figures" className="scroll-mt-32 pt-10">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 pb-3 text-13">
             <h3 className="text-16 font-medium text-ink">Key figures</h3>
@@ -94,7 +98,7 @@ export function Dossier({
         <PriceChart source={data.history ?? null} refPrice={asset.price} symbol={asset.symbol} range={range} onRange={onRange} />
       </section>
 
-      <section id="bias" aria-labelledby="bias-title" className="pt-16">
+      <section id="trend" aria-labelledby="trend-title" className="pt-16">
         <Bias asset={asset} state={signal} />
       </section>
 
@@ -268,8 +272,8 @@ function Glance({ data, signal, group }: { data: AnalyzeResponse; signal: Signal
       ...(times === null ? none : { value: `${times.toFixed(1)}× normal`, className: times >= 2 ? 'text-caution' : 'text-ink', note: describeSize(times) })
     },
     {
-      href: '#bias',
-      label: 'Bias',
+      href: '#trend',
+      label: 'Trend',
       loading: loadingSignal,
       ...(read
         ? { value: read.label, className: read.score >= 15 ? 'text-pos' : read.score <= -15 ? 'text-neg' : 'text-ink', note: `Score ${read.score > 0 ? '+' : ''}${read.score} on a ±100 scale` }

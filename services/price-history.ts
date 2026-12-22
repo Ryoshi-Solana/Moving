@@ -158,13 +158,35 @@ const USD_PRODUCT = /^([A-Z0-9]{1,10})-USD$/;
 
 /** Every USD pair with its approximate 30-day dollar volume, most traded first. */
 export async function getCoinbaseDollarVolumes(): Promise<Array<{ symbol: string; dollarVolume: number }>> {
+  return parseDollarVolumes(await getCoinbaseStats());
+}
+
+/** Rolling 24h change in percent for every USD pair. */
+export async function getCoinbaseDayChanges(): Promise<Map<string, number>> {
+  return cached('coinbase:day-changes', 120, async () => parseDayChanges(await getCoinbaseStats()));
+}
+
+export function parseDayChanges(raw: unknown): Map<string, number> {
+  const out = new Map<string, number>();
+  if (typeof raw !== 'object' || raw === null) return out;
+  type Stats = { stats_24hour?: { open?: unknown; last?: unknown } } | null;
+  for (const [product, value] of Object.entries(raw as Record<string, Stats>)) {
+    const symbol = USD_PRODUCT.exec(product)?.[1];
+    const open = Number(value?.stats_24hour?.open);
+    const last = Number(value?.stats_24hour?.last);
+    if (symbol && open > 0 && last > 0) out.set(symbol, (last / open - 1) * 100);
+  }
+  return out;
+}
+
+async function getCoinbaseStats(): Promise<unknown> {
   const response = await fetch('https://api.exchange.coinbase.com/products/stats', {
     headers: { accept: 'application/json', 'user-agent': USER_AGENT },
     signal: AbortSignal.timeout(TIMEOUT_MS),
     cache: 'no-store'
   });
   if (!response.ok) throw new Error(`Coinbase HTTP ${response.status}`);
-  return parseDollarVolumes(await response.json());
+  return response.json();
 }
 
 export function parseDollarVolumes(raw: unknown): Array<{ symbol: string; dollarVolume: number }> {

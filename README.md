@@ -70,7 +70,7 @@ stay hidden while a valid specific destination is not configured.
 ```
 app/
   page.tsx                front page and dossier (one route)
-  market/                 bias and resilience for large coins, recent side changes
+  market/                 trend and resilience for large coins, recent side changes
   compare/                two to four coins side by side
   methodology/            the rules and their long-window record
   s/[q]/                  share links with a generated preview card
@@ -80,24 +80,30 @@ app/
 components/               UI; stores.ts holds browser-only state
 services/                 upstream clients (server-only)
 analysis/                 deterministic driver engine for the dossier
-lib/                      pure logic: bias model, market board, compare,
+lib/                      pure logic: trend model, market board, compare,
                           alerts, watchlist, history gate, theme, formatting
 types/index.ts            shared types
 scripts/                  offline test suites and the model study
 ```
 
-## Bias, market board and themes
+## Market or coin
 
-The bias (`lib/signal.ts`) is a fixed four-input rule over daily candles. Each
+`lib/market-link.ts` splits a coin's 24-hour move into the part that goes with
+the median of the most traded coins and the part that is its own. The accuracy
+published on `/methodology` comes from `scripts/study-link.ts`.
+
+## Trend, market board and themes
+
+The trend score (`lib/signal.ts`) is a fixed four-input rule over daily candles. Each
 dossier tests it on that coin's own history. `lib/model-study.ts` holds a
 three-year test across 12 coins, regenerated with
 `node --experimental-strip-types scripts/study-model.ts` (needs network). That
 test shows **no average edge over always calling the same direction**, and the
-site says so. Read the bias as a description of the trend, not a forecast.
+site says so. Read it as a description of the trend, not a forecast.
 
 Resilience (`lib/resilience.ts`) ranks a coin's 30-day daily volatility against
 the 30 most traded Coinbase coins, rebuilt hourly by `services/resilience-board.ts`.
-Unlike the bias it held up on data it was not chosen on: since 2024 the calmest
+Unlike the trend score it held up on data it was not chosen on: since 2024 the calmest
 fifth beat the median coin over the next week in about 60% of cases, almost all
 of it from falling less in falling weeks. It is a relative statement, not a buy
 signal. `lib/resilience-study.ts` holds the record, regenerated with
@@ -265,7 +271,7 @@ and the UI labels the result as partial or limited data.
   parsing, autocomplete ranking, discovery screens, freshness labels, the
   evidence ledger, and DexScreener pool detail.
 - **Features** — watchlist, compare and market pulse.
-- **Signal model** — indicators, backtest without look-ahead, bias timeline,
+- **Signal model** — indicators, backtest without look-ahead, trend timeline,
   market board and theme choice.
 - **Alerts** — price-level alert rules.
 
@@ -324,7 +330,7 @@ Upstash — it is one small module behind one function.
 
 8. The engine explains *what the data shows*, not *why the world did it*. It
    cannot see news, listings, unlocks, or wallet flows, and it says so.
-9. The engine never forecasts direction. The bias is a separate, rule-based
+9. The engine never forecasts direction. The trend score is a separate, rule-based
    lean with a published record, and it has shown no average predictive edge.
 10. Price alerts are checked only while a MOVING tab is open.
 

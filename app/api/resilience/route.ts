@@ -26,5 +26,5 @@ export async function GET(request: Request): Promise<NextResponse<{ board: Resil
     );
   }
   const board = await getResilienceBoard();
-  return NextResponse.json({ board }, { headers: { 'Cache-Control': board ? 'public, max-age=0, s-maxage=1800, stale-while-revalidate=3600' : 'no-store' } });
+  return NextResponse.json({ board }, { headers: { 'Cache-Control': board ? 'public, max-age=0, s-maxage=120, stale-while-revalidate=300' : 'no-store' } });
 }
