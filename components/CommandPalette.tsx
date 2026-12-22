@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { ArrowRightIcon, BookmarkIcon, CompareIcon, CopyLinkIcon, PrintIcon, SearchIcon, SectionIcon, MoonIcon, SunIcon } from '@/components/icons';
 import { investigate, palette, showFrontSection, useCurrentDossier, usePaletteOpen, useWatchlist, watchlist, theme } from '@/components/stores';
+import { commandsFirst } from '@/lib/palette-order';
 import type { AssetSuggestion } from '@/types';
 
 interface Command {
@@ -118,10 +119,6 @@ export function CommandPalette() {
       icon: <SearchIcon className="h-4 w-4" />,
       run: () => openQuery(s.query)
     }));
-    // Anything typed can be investigated directly (addresses are not in the directory).
-    if (q.length > 0 && !suggestions.some((s) => s.symbol.toLowerCase() === q.toLowerCase())) {
-      list.push({ id: 'raw', group: 'Coins', label: `Investigate “${q.slice(0, 48)}”`, icon: <SearchIcon className="h-4 w-4" />, run: () => openQuery(q) });
-    }
 
     const actions: Command[] = [];
     if (dossier) {
@@ -173,7 +170,14 @@ export function CommandPalette() {
 
     const needle = q.toLowerCase();
     const filtered = needle ? actions.filter((a) => a.label.toLowerCase().includes(needle)) : actions;
-    return [...list, ...filtered];
+    // Anything typed can be investigated directly (addresses are not in the
+    // directory). It sits below the commands when the text matches one.
+    const raw: Command[] =
+      q.length > 0 && !suggestions.some((s) => s.symbol.toLowerCase() === needle)
+        ? [{ id: 'raw', group: 'Coins', label: `Investigate “${q.slice(0, 48)}”`, icon: <SearchIcon className="h-4 w-4" />, run: () => openQuery(q) }]
+        : [];
+    if (commandsFirst(q, filtered.map((a) => a.label), suggestions.flatMap((s) => [s.symbol, s.name]))) return [...filtered, ...list, ...raw];
+    return [...list, ...raw, ...filtered];
   }, [suggestions, text, dossier, entries, openQuery, goToAnchor, router]);
 
   useEffect(() => setActive(0), [commands.length]);

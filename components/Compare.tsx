@@ -6,7 +6,7 @@ import { buttonClass } from '@/components/Button';
 import { CommandSearch } from '@/components/CommandSearch';
 import { Segmented } from '@/components/Segmented';
 import { changeColor, SectionHead, TONE_RULE, TONE_TEXT } from '@/components/ui';
-import { COMPARE_KEYS, COMPARE_MAX, compareRows, defaultBenchmark, parseCompareList, qualityNotes, rebase, type CompareKey } from '@/lib/compare';
+import { COMPARE_KEYS, COMPARE_MAX, compareRows, qualityNotes, rebase, type CompareKey } from '@/lib/compare';
 import { classifyFreshness, FRESHNESS_COPY } from '@/lib/freshness';
 import { formatPercent } from '@/lib/format';
 import { HISTORY_RANGES, historyQuery, isHistoryRange } from '@/lib/history';
@@ -20,16 +20,22 @@ const ORDINAL = ['First', 'Second', 'Third', 'Fourth'];
 const COLORS = [CHART.ink, CHART.accent, CHART.series3, CHART.series4];
 const HEAD_TONE = ['text-ink', 'text-accent', 'text-series-3', 'text-series-4'];
 
+function byKey<T>(queries: string[], make: (q: string) => T): Partial<Record<CompareKey, T>> {
+  return Object.fromEntries(queries.map((q, i) => [COMPARE_KEYS[i], make(q)]));
+}
+
 /**
  * Two to four dossiers reduced to the same rows. Data-quality differences are
  * listed before the figures: a CoinMarketCap aggregate and a single DEX pool
  * are not like for like, and the reader should know that first.
  */
-export function Compare() {
-  const [count, setCount] = useState(2);
+export function Compare({ initial }: { initial: string[] }) {
+  // The queries come from the server, so the first paint already has the right
+  // number of slots and their skeletons, and nothing jumps when data starts.
+  const [count, setCount] = useState(() => Math.max(2, initial.length));
   // Typed text and loaded data are separate state: typing must not look like new data.
-  const [inputs, setInputs] = useState<Partial<Record<CompareKey, string>>>({});
-  const [loads, setLoads] = useState<Partial<Record<CompareKey, Load>>>({});
+  const [inputs, setInputs] = useState<Partial<Record<CompareKey, string>>>(() => byKey(initial, (q) => q));
+  const [loads, setLoads] = useState<Partial<Record<CompareKey, Load>>>(() => byKey(initial, (q): Load => ({ status: 'loading', q })));
   const [range, setRange] = useState<HistoryRange>('7D');
   const controllers = useRef<Partial<Record<CompareKey, AbortController>>>({});
   const keys = COMPARE_KEYS.slice(0, count);
@@ -71,21 +77,16 @@ export function Compare() {
   );
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const r = params.get('range')?.toUpperCase() ?? null;
+    const r = new URLSearchParams(window.location.search).get('range')?.toUpperCase() ?? null;
     if (isHistoryRange(r)) setRange(r);
-    const queries = parseCompareList(params);
-    // One coin on its own is measured against a benchmark.
-    if (queries.length === 1) queries.push(defaultBenchmark(queries[0]));
-    setCount(Math.max(2, queries.length));
-    queries.forEach((q, i) => {
+    initial.forEach((q, i) => {
       setParam(COMPARE_KEYS[i], q);
       void load(COMPARE_KEYS[i], q);
     });
     // Drop slot parameters left over after closing gaps.
-    COMPARE_KEYS.slice(queries.length).forEach((k) => setParam(k, ''));
-    if (queries.length === 0) window.requestAnimationFrame(() => document.getElementById('compare-a')?.focus());
-  }, [load, setParam]);
+    COMPARE_KEYS.slice(initial.length).forEach((k) => setParam(k, ''));
+    if (initial.length === 0) window.requestAnimationFrame(() => document.getElementById('compare-a')?.focus());
+  }, [initial, load, setParam]);
 
   const submit = (key: CompareKey) => (q: string) => {
     setParam(key, q.trim());
@@ -203,7 +204,9 @@ export function Compare() {
         ) : null}
       </div>
 
-      {loaded.length >= 2 ? (
+      {keys.some((k) => loadOf(k).status === 'loading') && loaded.length < 2 ? (
+        <div className="skeleton mt-16 h-[100svh]" role="status" aria-label="Loading the comparison" />
+      ) : loaded.length >= 2 ? (
         <Comparison list={loaded} range={range} onRange={(r) => (setRange(r), setParam('range', r === '7D' ? '' : r))} />
       ) : (
         <p className="mt-16 border-y border-line py-10 text-16 text-ink-2">
@@ -216,7 +219,7 @@ export function Compare() {
 }
 
 function SideStatus({ load, duplicate }: { load: Load; duplicate: boolean }) {
-  if (load.status === 'loading') return <div className="skeleton mt-4 h-16" aria-label={`Loading ${load.q}`} />;
+  if (load.status === 'loading') return <div className="skeleton mt-4 h-[77px]" aria-label={`Loading ${load.q}`} />;
   if (load.status === 'error')
     return (
       <p className="mt-4 border-l-2 border-caution pl-4 text-14 text-caution" role="alert">

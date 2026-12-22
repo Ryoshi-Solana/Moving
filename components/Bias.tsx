@@ -178,7 +178,7 @@ function Levels({ asset, reading }: { asset: AssetSnapshot; reading: SignalReadi
                 await requestNotifications();
                 alerts.add({ key, symbol: asset.symbol, name: asset.name }, r.value, levels.price, r.label);
               }}
-              className="btn btn-outline btn-sm"
+              className="btn btn-outline btn-sm no-print"
             >
               {existing ? 'Alert set' : 'Alert me'}
             </button>
@@ -278,13 +278,13 @@ function Test({ backtest, symbol }: { backtest: Backtest; symbol: string }) {
 }
 
 /**
- * The loaded section is 1,150-2,050px tall depending on width. Reserve the
+ * The loaded section is 1,600-2,600px tall depending on width. Reserve the
  * typical height so the figures, chart and evidence below do not jump when it
  * arrives; the top is drawn like the real content, the rest is plain space.
  */
 function BiasSkeleton() {
   return (
-    <div className="h-[1920px] sm:h-[1425px] lg:h-[1200px]" aria-label="Loading bias" role="status">
+    <div className="h-[2560px] sm:h-[1990px] lg:h-[1750px]" aria-label="Loading bias" role="status">
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-5">
           <div className="skeleton h-3 w-32" />

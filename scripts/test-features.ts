@@ -12,7 +12,8 @@ process.env.CMC_API_KEY = 'test-key';
 
 import { analyze } from '@/analysis/engine';
 import { cacheClear, cacheSet } from '@/lib/cache';
-import { COMPARE_MAX, compareRows, defaultBenchmark, parseCompareList, qualityNotes, rebase } from '@/lib/compare';
+import { COMPARE_MAX, compareQueries, compareRows, defaultBenchmark, parseCompareList, qualityNotes, rebase } from '@/lib/compare';
+import { commandsFirst } from '@/lib/palette-order';
 import { marketBreadth } from '@/lib/pulse';
 import {
   addEntry,
@@ -208,6 +209,7 @@ const PAIR = 'Gd3k8sYqWu1fVjv7bQ2hLxZ9nP4cR6tA5mE1oKzXyHs';
   const list = (q: string) => JSON.stringify(parseCompareList(new URLSearchParams(q)));
   assert('compare queries parsed in slot order', list('b=ETH&a=%20sol%20') === '["sol","ETH"]');
   assert('compare closes gaps and stops at four', list('a=&c=x&d=y&e=z') === '["x","y"]' && COMPARE_MAX === 4);
+  assert('a lone coin gets a benchmark, a pair is left alone', compareQueries(new URLSearchParams('a=sol')).join() === 'sol,BTC' && compareQueries(new URLSearchParams('a=sol&b=eth')).join() === 'sol,eth' && compareQueries(new URLSearchParams('')).length === 0);
   assert('benchmark is BTC, or ETH beside BTC', defaultBenchmark('sol') === 'BTC' && defaultBenchmark(' Bitcoin ') === 'ETH');
 }
 
@@ -281,6 +283,10 @@ async function run() {
 
   const sample: WatchReading = watch.readings[0];
   assert('reading has provider time or null', sample.lastUpdated === null || !Number.isNaN(Date.parse(sample.lastUpdated)));
+
+  const labels = ['Light theme', 'Dark theme', 'Methodology and track record', 'Watchlist'];
+  assert('a typed command wins Enter', commandsFirst('dark theme', labels, []) && commandsFirst('watchlist', labels, ['WATCH']) && commandsFirst('method', labels, []));
+  assert('a coin name or short ticker wins over a command', !commandsFirst('eth', labels, []) && !commandsFirst('dark', labels, ['DARK']) && !commandsFirst('solana', labels, []));
 
   console.log(`\nFeatures (watchlist, compare, pulse): ${passed} passed, ${failed} failed.`);
   if (failed > 0) process.exit(1);

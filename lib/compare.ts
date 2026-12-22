@@ -103,6 +103,12 @@ export function parseCompareList(params: URLSearchParams): string[] {
     .slice(0, COMPARE_MAX);
 }
 
+/** What a compare URL should load: a coin on its own is measured against a benchmark. */
+export function compareQueries(params: URLSearchParams): string[] {
+  const list = parseCompareList(params);
+  return list.length === 1 ? [...list, defaultBenchmark(list[0])] : list;
+}
+
 /** The benchmark offered next to a single coin: BTC, or ETH next to BTC. */
 export function defaultBenchmark(query: string): string {
   return /^(btc|bitcoin)$/i.test(query.trim()) ? 'ETH' : 'BTC';

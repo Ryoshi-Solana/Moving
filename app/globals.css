@@ -614,6 +614,38 @@ html[data-theme='light'] {
     transition: none !important;
   }
 
+  /* Backgrounds that carry data: score markers, day strips and legends. */
+  .bg-pos,
+  .bg-neg,
+  .bg-ink-2,
+  .bg-ink-3,
+  .bg-overlay,
+  .bg-ink-3\/40 {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .bg-pos {
+    background: #0a6b3a !important;
+  }
+
+  .bg-neg {
+    background: #a3141f !important;
+  }
+
+  .bg-ink-2,
+  .bg-ink-3 {
+    background: #5c605b !important;
+  }
+
+  .bg-ink-3\/40 {
+    background: #c4c6c2 !important;
+  }
+
+  .bg-overlay {
+    background: #e4e5e2 !important;
+  }
+
   .text-pos {
     color: #0a6b3a !important;
   }

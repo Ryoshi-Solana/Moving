@@ -25,7 +25,7 @@ export function Masthead() {
 
   return (
     <header className="masthead no-print sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-shell items-center gap-3 px-5 sm:gap-6 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-shell items-center gap-2 px-4 min-[360px]:gap-3 min-[360px]:px-5 sm:gap-6 sm:px-8">
         <Link
           href="/"
           onClick={(event) => {
@@ -34,7 +34,7 @@ export function Masthead() {
           className="flex shrink-0 items-center rounded-[4px]"
           aria-label={`${APP.short} front page`}
         >
-          <Logo id="logo-masthead" className="h-7 w-auto sm:h-8" />
+          <Logo id="logo-masthead" className="h-6 w-auto min-[360px]:h-7 sm:h-8" />
         </Link>
 
         <button
@@ -86,7 +86,8 @@ export function Masthead() {
               className={buttonClass('outline', 'sm')}
             >
               <Image src="/moving-mark.svg" alt="" aria-hidden="true" width={16} height={16} className="h-4 w-4" />
-              <span>
+              {/* The mark alone below 360px, where the word would push the bar past the screen. */}
+              <span className="max-[359px]:sr-only">
                 Buy<span className="hidden sm:inline"> $MOVING</span>
               </span>
             </a>

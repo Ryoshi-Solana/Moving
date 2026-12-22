@@ -13,6 +13,8 @@ const W = 760;
 const H = 300;
 const PRICE_H = 214;
 const PAD = { top: 12, right: 96, bottom: 24, left: 8 };
+/** Width of one monospace digit at the 11-unit axis size. */
+const AXIS_CHAR = 6.8;
 
 type State = { status: 'loading' } | { status: 'done'; data: HistoryResponse } | { status: 'error' };
 
@@ -34,7 +36,8 @@ export function PriceChart({
   /** Kept in the URL by the workspace, so a shared link opens on the same range. */
   range: HistoryRange;
   onRange: (range: HistoryRange) => void;
-}) {  const [state, setState] = useState<State>({ status: 'loading' });
+}) {
+  const [state, setState] = useState<State>({ status: 'loading' });
   const [cursor, setCursor] = useState<number | null>(null);
   const [k, setK] = useState(1);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -75,7 +78,11 @@ export function PriceChart({
     const priceSpan = summary.high - summary.low || summary.high * 0.01 || 1;
     const lo = summary.low - priceSpan * 0.06;
     const hi = summary.high + priceSpan * 0.06;
-    const innerW = W - PAD.left - PAD.right;
+    const ticks = [hi - (hi - lo) * 0.1, (hi + lo) / 2, lo + (hi - lo) * 0.1];
+    // Sub-cent prices are long, and narrow charts scale the text up: size the
+    // axis gutter to the longest label so no digit is cut off.
+    const padRight = Math.max(PAD.right, Math.ceil(Math.max(...ticks.map((t) => formatPrice(t).length)) * AXIS_CHAR * k) + 10);
+    const innerW = W - PAD.left - padRight;
     // Position by time, not by index: young DEX pools only report intervals
     // that had trades, and gaps must stay visible as gaps.
     const t0 = candles[0].t;
@@ -87,10 +94,9 @@ export function PriceChart({
     const volH = H - PAD.bottom - volTop;
     const line = candles.map((c, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(c.c).toFixed(1)}`).join('');
     const area = `${line}L${x(candles.length - 1).toFixed(1)},${PRICE_H}L${x(0).toFixed(1)},${PRICE_H}Z`;
-    const ticks = [hi - (hi - lo) * 0.1, (hi + lo) / 2, lo + (hi - lo) * 0.1];
     const barW = Math.min(14, Math.max(1, (innerW * (candles.length > 1 ? Math.min(...candles.slice(1).map((c, i) => c.t - candles[i].t)) : span)) / span - 1));
-    return { x, y, line, area, maxVol, volTop, volH, ticks, barW, t0, span, innerW };
-  }, [candles, summary]);
+    return { x, y, line, area, maxVol, volTop, volH, ticks, barW, t0, span, innerW, right: W - padRight };
+  }, [candles, summary, k]);
 
   const up = summary ? summary.last >= summary.first : true;
   const stroke = up ? CHART.pos : CHART.neg;
@@ -174,8 +180,8 @@ export function PriceChart({
                 </defs>
                 {geometry.ticks.map((t) => (
                   <g key={t}>
-                    <line x1={PAD.left} x2={W - PAD.right} y1={geometry.y(t)} y2={geometry.y(t)} stroke={CHART.grid} />
-                    <text x={W - PAD.right + 8} y={geometry.y(t) + 4} className="fill-ink-3 num" style={{ fontSize: 11 * k }}>
+                    <line x1={PAD.left} x2={geometry.right} y1={geometry.y(t)} y2={geometry.y(t)} stroke={CHART.grid} />
+                    <text x={geometry.right + 8} y={geometry.y(t) + 4} className="fill-ink-3 num" style={{ fontSize: 11 * k }}>
                       {formatPrice(t)}
                     </text>
                   </g>
@@ -205,7 +211,7 @@ export function PriceChart({
                 <text x={PAD.left} y={H - 4} className="fill-ink-3 num" style={{ fontSize: 11 * k }}>
                   {formatTime(candles[0].t, range)}
                 </text>
-                <text x={W - PAD.right} y={H - 4} textAnchor="end" className="fill-ink-3 num" style={{ fontSize: 11 * k }}>
+                <text x={geometry.right} y={H - 4} textAnchor="end" className="fill-ink-3 num" style={{ fontSize: 11 * k }}>
                   {formatTime(candles[candles.length - 1].t, range)}
                 </text>
               </svg>

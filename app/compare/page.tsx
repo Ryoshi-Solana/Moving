@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Footer } from '@/components/Chrome';
 import { Compare } from '@/components/Compare';
 import { Masthead } from '@/components/Masthead';
+import { compareQueries } from '@/lib/compare';
 
 export const metadata: Metadata = {
   title: 'Compare coins · MOVING',
@@ -10,12 +11,18 @@ export const metadata: Metadata = {
   alternates: { canonical: '/compare' }
 };
 
-export default function ComparePage() {
+export default async function ComparePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(await searchParams)) {
+    if (typeof value === 'string') params.set(name, value);
+  }
+  const initial = compareQueries(params);
   return (
     <>
       <Masthead />
       <main id="main" className="min-h-[calc(100svh-64px)]">
-        <Compare />
+        {/* Keyed so a link to another comparison starts fresh. */}
+        <Compare key={initial.join('|')} initial={initial} />
       </main>
       <Footer />
     </>
