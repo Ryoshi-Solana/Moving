@@ -9,7 +9,6 @@ import { MODEL_STUDY } from '@/lib/model-study';
 import { GROUP_MIN_DAYS, GROUP_SIZE, VOL_DAYS } from '@/lib/resilience';
 import { LINK_STUDY } from '@/lib/link-study';
 import { LINK_DAYS, LINK_MIN_R2 } from '@/lib/market-link';
-import { NEWS_DAYS, NEWS_MAX } from '@/lib/news';
 import { RESILIENCE_STUDY } from '@/lib/resilience-study';
 import { pageMeta } from '@/lib/site';
 import { hasEdge } from '@/lib/study-verdict';
@@ -232,12 +231,6 @@ export default function MethodologyPage() {
         <p className="mt-3 text-13 text-ink-3">
           Each day&apos;s response is fitted on the days before it only. &ldquo;Variation&rdquo; is the sum of squared daily moves. The part not accounted for is the
           coin&apos;s own news, its own traders and noise, and the split cannot tell those apart. It describes what moved together, not what caused what.
-        </p>
-
-        <H2 id="news">Headlines</H2>
-        <p className="mt-4 text-16 text-ink-2">
-          Headlines come from the GDELT Project&apos;s open index of the world&apos;s online news. MOVING keeps the ones from the last {NEWS_DAYS} days that name the
-          coin, shows the newest {NEWS_MAX} and links to the publisher. It does not judge whether they are true or whether they moved the price.
         </p>
 
         <H2 id="data">Data and checks</H2>

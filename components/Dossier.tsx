@@ -8,8 +8,8 @@ import { Button, buttonClass } from '@/components/Button';
 import { BookmarkIcon, CheckIcon, CompareIcon, CopyLinkIcon, LinkIcon, PrintIcon } from '@/components/icons';
 import { Bias } from '@/components/Bias';
 import { CoinLogo } from '@/components/CoinLogo';
-import { Headlines } from '@/components/Headlines';
 import { MoveSplit } from '@/components/MoveSplit';
+import { NewsLinks } from '@/components/NewsLinks';
 import { PriceChart } from '@/components/PriceChart';
 import { Resilience } from '@/components/Resilience';
 import { MoveProfile, SignalGauges } from '@/components/Signals';
@@ -84,7 +84,7 @@ export function Dossier({
       <section id="reading" aria-labelledby="reading-title" className="enter pt-10 sm:pt-12" style={stagger(1)}>
         <Reading data={data} />
         <MoveSplit asset={asset} member={groupSymbol(data.history)} signal={signal} group={group} />
-        <Headlines key={asset.symbol + asset.name} asset={asset} />
+        <NewsLinks asset={asset} />
         <div id="figures" className="scroll-mt-32 pt-10">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 pb-3 text-13">
             <h3 className="text-16 font-medium text-ink">Key figures</h3>

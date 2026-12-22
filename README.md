@@ -86,12 +86,11 @@ types/index.ts            shared types
 scripts/                  offline test suites and the model study
 ```
 
-## Market or coin, and headlines
+## Market or coin
 
 `lib/market-link.ts` splits a coin's 24-hour move into the part that goes with
 the median of the most traded coins and the part that is its own. The accuracy
-published on `/methodology` comes from `scripts/study-link.ts`. Headlines come
-from the GDELT Project (`lib/news.ts`), which is free to use with a citation.
+published on `/methodology` comes from `scripts/study-link.ts`.
 
 ## Trend, market board and themes
 
