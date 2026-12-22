@@ -559,6 +559,32 @@ export interface Backtest {
   reliable: boolean;
 }
 
+export type BiasSide = 'bullish' | 'bearish' | 'neutral';
+
+/** One day of the bias history. */
+export interface TimelinePoint {
+  t: number;
+  score: number;
+  side: BiasSide;
+  close: number;
+}
+
+/** A day on which the side of the bias changed. */
+export interface BiasChange {
+  t: number;
+  from: BiasSide;
+  to: BiasSide;
+  close: number;
+  /** Price change over the following 7 days, or null while they have not passed. */
+  after: number | null;
+}
+
+export interface BiasTimeline {
+  points: TimelinePoint[];
+  /** Newest first. */
+  changes: BiasChange[];
+}
+
 export type SignalStatus = 'ok' | 'insufficient' | 'mismatch' | 'stale' | 'unavailable';
 
 export interface SignalResponse {
@@ -568,6 +594,7 @@ export interface SignalResponse {
   candles: number;
   reading: SignalReading | null;
   backtest: Backtest | null;
+  timeline: BiasTimeline | null;
   fetchedAt: string;
 }
 

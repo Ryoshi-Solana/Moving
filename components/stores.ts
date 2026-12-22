@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 
+import { parseTheme, resolveTheme, THEME_COLOR, THEME_KEY, type Theme, type ThemeChoice } from '@/lib/theme';
 import { addAlert, makeAlert, markTriggered, parseAlerts, removeAlert } from '@/lib/alerts';
 import { addEntry, baselineFrom, parseBaselines, parseWatchlist, removeEntry } from '@/lib/watchlist';
 import type { PriceAlert, WatchBaseline, WatchEntry, WatchKey, WatchReading } from '@/types';
@@ -215,8 +216,9 @@ export function toast(text: string): void {
 export function dismissToast(id: number): void {
   toastStore.set(toastStore.get().filter((t) => t.id !== id));
 }
+const NO_TOASTS: Toast[] = [];
 export function useToasts(): Toast[] {
-  return useSyncExternalStore(toastStore.subscribe, toastStore.get, () => []);
+  return useSyncExternalStore(toastStore.subscribe, toastStore.get, () => NO_TOASTS);
 }
 
 /* ---------------- current dossier (for the palette) ---------------- */
@@ -267,3 +269,58 @@ export function showFrontSection(id: string | null): boolean {
   }, 60);
   return true;
 }
+
+/* ---------------- colour theme ---------------- */
+
+function systemPrefersLight(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches;
+}
+
+function readChoice(): ThemeChoice {
+  try {
+    return parseTheme(window.localStorage.getItem(THEME_KEY));
+  } catch {
+    return 'system';
+  }
+}
+
+function applyTheme(choice: ThemeChoice): Theme {
+  const theme = resolveTheme(choice, systemPrefersLight());
+  document.documentElement.dataset.theme = theme;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', THEME_COLOR[theme]));
+  return theme;
+}
+
+/** What was asked for. Kept here so it holds even where storage is blocked. */
+let themeChoice: ThemeChoice = 'system';
+
+if (typeof window !== 'undefined') {
+  themeChoice = readChoice();
+  // Following the system: re-apply when the OS switches.
+  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+    if (themeChoice === 'system') applyTheme('system');
+  });
+  // Another tab changed it.
+  window.addEventListener('storage', (event) => {
+    if (event.key !== THEME_KEY) return;
+    themeChoice = readChoice();
+    applyTheme(themeChoice);
+  });
+}
+
+export const theme = {
+  /** The theme currently showing (what the page was painted with). */
+  current(): Theme {
+    return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+  },
+  set(choice: ThemeChoice) {
+    try {
+      if (choice === 'system') window.localStorage.removeItem(THEME_KEY);
+      else window.localStorage.setItem(THEME_KEY, choice);
+    } catch {
+      /* Storage unavailable: the choice holds for this visit. */
+    }
+    themeChoice = choice;
+    applyTheme(choice);
+  }
+};

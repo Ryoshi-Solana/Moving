@@ -4,15 +4,58 @@
 
 /* Design tokens that CSS (not Tailwind) needs. See docs/design-direction.md. */
 :root {
-  color-scheme: dark;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-press: 120ms;
   --dur-state: 220ms;
   --dur-enter: 420ms;
-  --accent: #a18bff;
-  --line: rgba(255, 255, 255, 0.07);
-  --line-strong: rgba(255, 255, 255, 0.12);
   --masthead-h: 64px;
+  --shadow-rgb: 0 0 0;
+
+  /* Dark theme (default). Channels, so Tailwind can apply opacity. */
+  color-scheme: dark;
+  --c-canvas: 10 10 18;
+  --c-surface: 17 17 28;
+  --c-raised: 25 25 39;
+  --c-overlay: 34 34 52;
+  --c-ink: 243 242 248;
+  --c-ink-2: 185 184 203;
+  --c-ink-3: 147 146 168;
+  --c-accent: 108 182 255;
+  --c-accent-hover: 141 200 255;
+  --c-accent-ink: 7 22 43;
+  --c-pos: 69 214 143;
+  --c-neg: 242 112 122;
+  --c-caution: 233 180 76;
+  --c-series-3: 255 128 191;
+  --c-series-4: 181 156 255;
+  /* Hairlines and washes are the foreground colour at low alpha. */
+  --c-fg: 255 255 255;
+  --c-scrim: 0 0 0;
+}
+
+/* Light theme. Every text token is at least 4.9:1 on every surface. */
+html[data-theme='light'] {
+  color-scheme: light;
+  --shadow-rgb: 40 50 80;
+  --shadow-a: 0.18;
+  --shadow-a-strong: 0.32;
+  --c-canvas: 245 246 250;
+  --c-surface: 255 255 255;
+  --c-raised: 255 255 255;
+  --c-overlay: 233 236 244;
+  --c-ink: 20 22 31;
+  --c-ink-2: 67 70 90;
+  --c-ink-3: 91 95 118;
+  --c-accent: 10 92 184;
+  --c-accent-hover: 8 74 150;
+  --c-accent-ink: 255 255 255;
+  --c-pos: 11 112 64;
+  --c-neg: 190 46 60;
+  --c-caution: 133 85 0;
+  --c-series-3: 168 30 110;
+  --c-series-4: 108 66 193;
+  --c-fg: 20 22 31;
+  --c-scrim: 20 24 40;
 }
 
 @layer base {
@@ -41,12 +84,11 @@
   }
 
   ::selection {
-    background: rgba(161, 139, 255, 0.28);
-    color: #fff;
+    background: rgb(var(--c-accent) / 0.28);
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid rgb(var(--c-accent));
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -96,11 +138,28 @@
 
   .panel {
     @apply rounded-[2px] border border-line bg-surface;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
   }
 
   .rule {
     @apply border-line;
+  }
+
+  /* Elevation. Heavy in dark, soft and cool in light. */
+  .shadow-toast {
+    box-shadow: 0 8px 32px rgb(var(--shadow-rgb) / var(--shadow-a, 0.5));
+  }
+
+  .shadow-modal {
+    box-shadow: 0 32px 80px -24px rgb(var(--shadow-rgb) / var(--shadow-a-strong, 0.95));
+  }
+
+  .shadow-menu {
+    box-shadow: 0 24px 64px -24px rgb(var(--shadow-rgb) / var(--shadow-a-strong, 0.9));
+  }
+
+  .shadow-tip {
+    box-shadow: 0 16px 40px -16px rgb(var(--shadow-rgb) / var(--shadow-a-strong, 0.9));
   }
 
   /* Horizontal scrollers (section index, pulse strip on phones). */
@@ -173,38 +232,38 @@
 
   /* Primary: the one solid accent surface on a screen. */
   .btn-primary {
-    color: #14102e;
-    background: #a18bff;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    color: rgb(var(--c-accent-ink));
+    background: rgb(var(--c-accent));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
   }
 
   /* Disabled primary stays legible as an action, just inactive. */
   .btn-primary:disabled,
   .btn-primary[aria-disabled='true'] {
-    color: #b9b8cb;
-    background: #222234;
-    border-color: rgba(255, 255, 255, 0.12);
+    color: rgb(var(--c-ink-2));
+    background: rgb(var(--c-overlay));
+    border-color: rgb(var(--c-fg) / 0.12);
     box-shadow: none;
   }
 
   .btn-outline {
-    color: #a18bff;
-    border-color: rgba(161, 139, 255, 0.45);
+    color: rgb(var(--c-accent));
+    border-color: rgb(var(--c-accent) / 0.45);
   }
 
   .btn-secondary {
-    color: #f3f2f8;
-    background: #191927;
-    border-color: rgba(255, 255, 255, 0.12);
+    color: rgb(var(--c-ink));
+    background: rgb(var(--c-raised));
+    border-color: rgb(var(--c-fg) / 0.12);
   }
 
   .btn-ghost {
-    color: #b9b8cb;
+    color: rgb(var(--c-ink-2));
   }
 
   .btn[aria-pressed='true'] {
-    color: #a18bff;
-    border-color: rgba(161, 139, 255, 0.45);
+    color: rgb(var(--c-accent));
+    border-color: rgb(var(--c-accent) / 0.45);
   }
 
   .btn[data-loading='true'] {
@@ -213,22 +272,22 @@
 
   @media (hover: hover) {
     .btn-primary:hover:not(:disabled):not([aria-disabled='true']) {
-      background: #b7a6ff;
+      background: rgb(var(--c-accent-hover));
     }
 
     .btn-outline:hover {
-      background: rgba(161, 139, 255, 0.08);
-      border-color: #a18bff;
+      background: rgb(var(--c-accent) / 0.08);
+      border-color: rgb(var(--c-accent));
     }
 
     .btn-secondary:hover:not(:disabled) {
-      background: #222234;
-      border-color: rgba(255, 255, 255, 0.2);
+      background: rgb(var(--c-overlay));
+      border-color: rgb(var(--c-fg) / 0.2);
     }
 
     .btn-ghost:hover:not(:disabled) {
-      color: #f3f2f8;
-      background: rgba(255, 255, 255, 0.05);
+      color: rgb(var(--c-ink));
+      background: rgb(var(--c-fg) / 0.05);
     }
 
     .btn:hover:not(:disabled) .btn-arrow {
@@ -266,9 +325,9 @@
 
   /* Text link: accent, underline drawn on hover. */
   .link {
-    color: #a18bff;
+    color: rgb(var(--c-accent));
     text-decoration-line: underline;
-    text-decoration-color: rgba(161, 139, 255, 0);
+    text-decoration-color: rgb(var(--c-accent) / 0);
     text-underline-offset: 4px;
     text-decoration-thickness: 1px;
     transition: text-decoration-color var(--dur-state) var(--ease);
@@ -290,12 +349,12 @@
 
   .row-action:active {
     transform: scale(0.995);
-    background-color: rgba(255, 255, 255, 0.04);
+    background-color: rgb(var(--c-fg) / 0.04);
   }
 
   @media (hover: hover) {
     .row-action:hover {
-      background-color: rgba(255, 255, 255, 0.03);
+      background-color: rgb(var(--c-fg) / 0.03);
     }
   }
 
@@ -303,12 +362,12 @@
   .search-field {
     @apply rounded-[10px] border border-line-strong bg-surface;
     view-transition-name: search-field;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    box-shadow: inset 0 1px 0 rgb(var(--c-fg) / 0.04);
     transition: border-color var(--dur-state) var(--ease);
   }
 
   .search-field:focus-within {
-    border-color: rgba(161, 139, 255, 0.7);
+    border-color: rgb(var(--c-accent) / 0.7);
   }
 
   /* Segmented control with a sliding indicator (chart range, screens). */
@@ -322,8 +381,8 @@
     bottom: 3px;
     left: 0;
     border-radius: 4px;
-    background: #222234;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    background: rgb(var(--c-overlay));
+    box-shadow: inset 0 0 0 1px rgb(var(--c-fg) / 0.08);
     transition:
       transform var(--dur-state) var(--ease),
       width var(--dur-state) var(--ease);
@@ -462,13 +521,13 @@
 
   @keyframes masthead-solid {
     from {
-      background-color: rgba(10, 10, 18, 0.6);
-      border-color: rgba(255, 255, 255, 0);
+      background-color: rgb(var(--c-canvas) / 0.6);
+      border-color: rgb(var(--c-fg) / 0);
     }
 
     to {
-      background-color: rgba(10, 10, 18, 0.94);
-      border-color: rgba(255, 255, 255, 0.07);
+      background-color: rgb(var(--c-canvas) / 0.94);
+      border-color: rgb(var(--c-fg) / 0.07);
     }
   }
 
@@ -517,6 +576,18 @@
 @media print {
   @page {
     margin: 16mm 14mm;
+  }
+
+  /* Paper is white in either theme, so tokens used by SVG go dark too. */
+  html,
+  html[data-theme] {
+    --c-ink: 17 17 17;
+    --c-fg: 17 17 17;
+    --c-accent: 10 92 184;
+    --c-pos: 10 107 58;
+    --c-neg: 163 20 31;
+    --c-series-3: 168 30 110;
+    --c-series-4: 108 66 193;
   }
 
   html,

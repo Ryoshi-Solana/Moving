@@ -12,7 +12,7 @@ process.env.CMC_API_KEY = 'test-key';
 
 import { analyze } from '@/analysis/engine';
 import { cacheClear, cacheSet } from '@/lib/cache';
-import { compareRows, parseComparePair, qualityNotes, rebase } from '@/lib/compare';
+import { COMPARE_MAX, compareRows, defaultBenchmark, parseCompareList, qualityNotes, rebase } from '@/lib/compare';
 import { marketBreadth } from '@/lib/pulse';
 import {
   addEntry,
@@ -185,17 +185,18 @@ const PAIR = 'Gd3k8sYqWu1fVjv7bQ2hLxZ9nP4cR6tA5mE1oKzXyHs';
 {
   const a = response(coin({ id: 1, symbol: 'AAA', percentChange7d: null }), { provider: 'coinbase', product: 'AAA-USD' });
   const b = response(coin({ id: 2, symbol: 'BBB', dataSource: 'DexScreener', percentChange30d: null }), null);
-  const rows = compareRows(a, b);
+  const rows = compareRows([a, b]);
   const r7 = rows.find((r) => r.label === 'Change, 7d');
-  assert('missing value labelled, never zero', r7?.a === 'Not reported' && r7.aValue === null);
-  assert('reported value formatted', r7?.b === '+1.00%' || (r7?.b ?? '').includes('1'), r7?.b);
-  assert('rows are symmetric', rows.every((r) => typeof r.a === 'string' && typeof r.b === 'string'));
-  const notes = qualityNotes(a, b);
-  assert('source mismatch called out', notes.some((n) => n.includes('single DexScreener pool') && n.includes('BBB')));
-  assert('missing history called out', notes.some((n) => n.startsWith('BBB has no verified price-history')));
-  assert('same-source pair has no source note', !qualityNotes(a, a).some((n) => n.includes('DexScreener')));
+  assert('missing value labelled, never zero', r7?.cells[0].text === 'Not reported' && r7.cells[0].value === null);
+  assert('reported value formatted', (r7?.cells[1].text ?? '').includes('1'), r7?.cells[1].text);
+  const d = response(coin({ id: 4, symbol: 'DDD' }));
+  assert('one cell per asset, in order', compareRows([a, b, d]).every((r) => r.cells.length === 3));
+  const notes = qualityNotes([a, b]);
+  assert('source mismatch called out', notes.some((n) => n.includes('single DexScreener pool') && n.startsWith('BBB:')));
+  assert('missing history called out', notes.some((n) => n.startsWith('BBB: no verified price-history')));
+  assert('same-source set has no source note', !qualityNotes([a, a]).some((n) => n.includes('DexScreener')));
   const stale = response(coin({ id: 3, symbol: 'OLD', lastUpdated: '2020-01-01T00:00:00Z' }));
-  assert('stale quote called out', qualityNotes(a, stale).some((n) => n.startsWith('OLD:')));
+  assert('stale quote called out', qualityNotes([a, d, stale]).some((n) => n.startsWith('OLD:')));
 
   const rebased = rebase([
     { t: 1, o: 0, h: 0, l: 0, c: 0, v: null },
@@ -204,8 +205,10 @@ const PAIR = 'Gd3k8sYqWu1fVjv7bQ2hLxZ9nP4cR6tA5mE1oKzXyHs';
   ]);
   assert('rebase starts at first valid close', rebased.length === 2 && rebased[0].pct === 0 && rebased[1].pct === 50);
   assert('rebase of nothing', rebase([]).length === 0);
-  assert('compare pair parsed', JSON.stringify(parseComparePair(' sol ', 'ETH')) === '["sol","ETH"]');
-  assert('compare pair needs both sides', parseComparePair('SOL', '') === null && parseComparePair(null, 'ETH') === null);
+  const list = (q: string) => JSON.stringify(parseCompareList(new URLSearchParams(q)));
+  assert('compare queries parsed in slot order', list('b=ETH&a=%20sol%20') === '["sol","ETH"]');
+  assert('compare closes gaps and stops at four', list('a=&c=x&d=y&e=z') === '["x","y"]' && COMPARE_MAX === 4);
+  assert('benchmark is BTC, or ETH beside BTC', defaultBenchmark('sol') === 'BTC' && defaultBenchmark(' Bitcoin ') === 'ETH');
 }
 
 /* ---------------- market breadth ---------------- */

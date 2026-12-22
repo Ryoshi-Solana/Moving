@@ -3,13 +3,13 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { ArrowRightIcon, BookmarkIcon, CompareIcon, CopyLinkIcon, PrintIcon, SearchIcon, SectionIcon } from '@/components/icons';
-import { investigate, palette, showFrontSection, useCurrentDossier, usePaletteOpen, useWatchlist, watchlist } from '@/components/stores';
+import { ArrowRightIcon, BookmarkIcon, CompareIcon, CopyLinkIcon, PrintIcon, SearchIcon, SectionIcon, MoonIcon, SunIcon } from '@/components/icons';
+import { investigate, palette, showFrontSection, useCurrentDossier, usePaletteOpen, useWatchlist, watchlist, theme } from '@/components/stores';
 import type { AssetSuggestion } from '@/types';
 
 interface Command {
   id: string;
-  group: 'Coins' | 'This dossier' | 'Go to';
+  group: 'Coins' | 'This dossier' | 'Go to' | 'Appearance';
   label: string;
   hint?: string;
   icon: React.ReactNode;
@@ -18,6 +18,7 @@ interface Command {
 
 const SECTIONS = [
   ['reading', 'Reading'],
+  ['bias', 'Bias'],
   ['figures', 'Key figures'],
   ['price', 'Price history'],
   ['evidence', 'Evidence'],
@@ -162,7 +163,12 @@ export function CommandPalette() {
       { id: 'watchlist', group: 'Go to', label: 'Watchlist', hint: entries.length ? String(entries.length) : undefined, icon: <BookmarkIcon className="h-4 w-4" />, run: () => goToAnchor('watchlist') },
       { id: 'screens', group: 'Go to', label: 'Market screens', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => goToAnchor('screens') },
       { id: 'method', group: 'Go to', label: 'How a reading is built', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => goToAnchor('method') },
-      { id: 'compare-page', group: 'Go to', label: 'Compare two coins', icon: <CompareIcon className="h-4 w-4" />, run: () => router.push('/compare') }
+      { id: 'market', group: 'Go to', label: 'Market bias', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => router.push('/market') },
+      { id: 'compare-page', group: 'Go to', label: 'Compare coins', icon: <CompareIcon className="h-4 w-4" />, run: () => router.push('/compare') },
+      { id: 'methodology', group: 'Go to', label: 'Methodology and track record', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => router.push('/methodology') },
+      { id: 'theme-light', group: 'Appearance', label: 'Light theme', icon: <SunIcon className="h-4 w-4" />, run: () => theme.set('light') },
+      { id: 'theme-dark', group: 'Appearance', label: 'Dark theme', icon: <MoonIcon className="h-4 w-4" />, run: () => theme.set('dark') },
+      { id: 'theme-system', group: 'Appearance', label: 'Match system theme', icon: <SunIcon className="h-4 w-4" />, run: () => theme.set('system') }
     );
 
     const needle = q.toLowerCase();
@@ -186,12 +192,12 @@ export function CommandPalette() {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[12vh] no-print">
-      <div className="fade absolute inset-0 bg-black/70" onClick={close} aria-hidden="true" />
+      <div className="fade absolute inset-0 bg-scrim/70" onClick={close} aria-hidden="true" />
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="pop relative w-full max-w-[600px] overflow-hidden rounded-[10px] border border-line-strong bg-raised shadow-[0_32px_80px_-24px_rgba(0,0,0,0.95)]"
+        className="pop relative w-full max-w-[600px] overflow-hidden rounded-[10px] border border-line-strong bg-raised shadow-modal"
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault();

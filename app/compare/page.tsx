@@ -5,8 +5,8 @@ import { Compare } from '@/components/Compare';
 import { Masthead } from '@/components/Masthead';
 
 export const metadata: Metadata = {
-  title: 'Compare two coins · MOVING',
-  description: 'Two coins side by side: the same figures, the same rules, and the differences in how each was measured.',
+  title: 'Compare coins · MOVING',
+  description: 'Up to four coins side by side: the same figures, the same rules, and the differences in how each was measured.',
   alternates: { canonical: '/compare' }
 };
 

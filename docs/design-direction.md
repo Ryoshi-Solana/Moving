@@ -28,7 +28,9 @@ If a piece of text is a claim, it is editorial. If it is a measurement, it is te
 | Home: watchlist | Only when the reader has saved assets: live readings plus a "since you last marked as seen" strip. |
 | Home: method | How a reading is built, in three columns. |
 | Dossier (`/?q=`) | Replaces the front page. Masthead row with actions (watch, compare, copy link, print), a section index that stays in view, then: The reading, Key figures, Price, Evidence, Readings, Sources, Questions. |
-| Compare (`/compare?a=&b=`) | Two dossiers reduced to the same rows, with data-quality differences called out before the numbers. |
+| Compare (`/compare?a=&b=&c=&d=`) | Two to four dossiers reduced to the same rows, with data-quality differences called out before the numbers. A single coin is paired with BTC (or ETH next to BTC). |
+| Market (`/market`) | The bias rule on 12 large coins: BTC and ETH as benchmarks, breadth, side changes this week, ranked table. |
+| Methodology (`/methodology`) | Inputs, weights, thresholds, data checks and the long-window record, including what did not work. |
 
 ## Type
 
@@ -41,22 +43,28 @@ If a piece of text is a claim, it is editorial. If it is a measurement, it is te
 
 ## Colour
 
-Colour carries meaning, nothing else. Everything else is a blue-black neutral; the one brand hue is ultraviolet.
+Colour carries meaning, nothing else. The one brand hue is ice blue. There are two themes, dark (default)
+and light, sharing one set of tokens defined as RGB channels in `app/globals.css`. The page follows the
+system until the reader chooses; the theme is applied before first paint.
 
-| Token | Hex | Use |
-| --- | --- | --- |
-| canvas | `#0A0A12` | page |
-| surface | `#11111C` | panels |
-| raised | `#191927` | popovers, hover |
-| overlay | `#222234` | pressed, selected |
-| line / line-strong | white at 7% / 12% | 1px hairlines |
-| ink / ink-2 / ink-3 | `#F3F2F8` / `#B9B8CB` / `#9392A8` | text, all ≥ 4.9:1 on every surface |
-| accent | `#A18BFF` | interactive only: links, focus, selected, primary action |
-| positive | `#45D68F` | up, supports the reading |
-| negative | `#F2707A` | down, cuts against it |
-| caution | `#E9B44C` | partial data, delayed quotes, withheld history |
+| Token | Dark | Light | Use |
+| --- | --- | --- | --- |
+| canvas | `#0A0A12` | `#F5F6FA` | page |
+| surface | `#11111C` | `#FFFFFF` | panels |
+| raised | `#191927` | `#FFFFFF` | popovers, hover |
+| overlay | `#222234` | `#E9ECF4` | pressed, selected |
+| line / line-strong | white 7% / 12% | ink 7% / 12% | 1px hairlines |
+| ink | `#F3F2F8` | `#14161F` | text |
+| ink-2 | `#B9B8CB` | `#43465A` | secondary text |
+| ink-3 | `#9392A8` | `#5B5F76` | quiet text |
+| accent | `#6CB6FF` | `#0A5CB8` | interactive only: links, focus, selected, primary action |
+| positive | `#45D68F` | `#0B7040` | up, supports the reading |
+| negative | `#F2707A` | `#BE2E3C` | down, cuts against it |
+| caution | `#E9B44C` | `#855500` | partial data, delayed quotes, withheld history |
+| series 3 / 4 | `#FF80BF` / `#B59CFF` | `#A81E6E` / `#6C42C1` | third and fourth lines in a comparison; identity only |
 
-Contrast was computed for every text token on every surface (lowest: ink-3 on overlay, 5.14:1; accent on overlay 5.68:1; primary button text 6.69:1).
+Contrast was computed for every text token on every surface in both themes (lowest 4.9:1, the light
+negative on overlay). Charts read the same variables (`lib/chart-colors.ts`).
 
 ## Layout
 
@@ -91,15 +99,16 @@ Contrast was computed for every text token on every surface (lowest: ink-3 on ov
 
 - Every number has a source and a time within one glance.
 - No emoji, no gradient text, no glow, no glassmorphism, no stock imagery.
-- No investment advice, no recommendations, no wallet or trading features.
+- The bias is a described lean with its record beside it, never advice to buy or sell. No wallet or trading features.
 - Print produces a clean black-on-white dossier with sources and timestamps.
 
 ## Logo
 
-An "M" whose last stroke turns into an upward arrow, in dark ink on a violet gradient badge, with a monoline
+An "M" whose last stroke turns into an upward arrow, in dark ink on an ice-blue gradient badge, with a monoline
 wordmark drawn as paths (no font dependency, identical at every size). The mark stays legible at 16px.
 Files: `public/moving-mark.svg`, `moving-logo-clean.svg`, `moving-favicon.svg`, plus rendered PNG/JPG for the
-favicon, token logo and the X banner.
+favicon, token logo and the X banner. In the app the lockup is inline SVG (`components/Logo.tsx`) so the
+wordmark follows the theme.
 
 ## Bias, levels and alerts
 

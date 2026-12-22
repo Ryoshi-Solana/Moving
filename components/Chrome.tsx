@@ -1,5 +1,6 @@
-import Image from 'next/image';
+import Link from 'next/link';
 
+import { Logo } from '@/components/Logo';
 import { XIcon } from '@/components/icons';
 import { APP, PUMPFUN_URL, SOCIAL_LINKS } from '@/lib/config';
 
@@ -54,11 +55,22 @@ export function Footer() {
     <footer className="border-t border-line">
       <div className="mx-auto grid max-w-shell gap-8 px-5 py-12 sm:px-8 md:grid-cols-12">
         <div className="md:col-span-7">
-          <Image src="/moving-logo-clean.svg" alt="MOVING" width={210} height={38} className="h-6 w-auto" />
+          <Logo id="logo-footer" className="h-6 w-auto" />
           <p className="mt-4 max-w-[60ch] text-13 text-ink-3">
             Quotes from CoinMarketCap and DexScreener. Price history from Coinbase Exchange and GeckoTerminal, shown only
             when the venue&apos;s latest price matches the quote. {APP.disclaimer}
           </p>
+          <nav aria-label="Footer" className="no-print mt-4 flex flex-wrap gap-x-5 text-14">
+            {[
+              ['/market', 'Market bias'],
+              ['/compare', 'Compare'],
+              ['/methodology', 'Methodology']
+            ].map(([href, label]) => (
+              <Link key={href} href={href} className="link inline-flex min-h-[44px] items-center">
+                {label}
+              </Link>
+            ))}
+          </nav>
         </div>
         {SOCIAL_LINKS.x || PUMPFUN_URL ? (
           <div className="no-print flex items-start gap-2 md:col-span-5 md:justify-end">
@@ -68,7 +80,7 @@ export function Footer() {
                 target="_blank"
                 rel="noreferrer noopener"
                 aria-label="MOVING on X (opens in a new tab)"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-[6px] text-ink-2 transition-colors duration-state hover:bg-white/5 hover:text-ink"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-[6px] text-ink-2 transition-colors duration-state hover:bg-fg/5 hover:text-ink"
               >
                 <XIcon className="h-4 w-4" />
               </a>

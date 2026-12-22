@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { forwardRef } from 'react';
 
 import { CommandSearch } from '@/components/CommandSearch';
+import { ArrowRightIcon } from '@/components/icons';
 import { MoveField } from '@/components/MoveField';
 import { useMarketContext, type MarketFeedsPayload } from '@/components/useMarketFeeds';
 import { changeColor, stagger } from '@/components/ui';
@@ -80,6 +82,13 @@ export const FrontPage = forwardRef<HTMLInputElement, Props>(function FrontPage(
       </section>
 
       <Pulse feeds={feeds} />
+
+      <div className="border-b border-line">
+        <Link href="/market" className="mx-auto flex min-h-[56px] max-w-shell items-center justify-between gap-4 px-5 text-14 text-ink-2 transition-colors duration-state hover:text-ink sm:px-8">
+          <span>See where the market leans: bias for large coins and who changed side this week</span>
+          <ArrowRightIcon className="h-4 w-4 shrink-0 text-accent" />
+        </Link>
+      </div>
 
       <section aria-labelledby="field-title" className="mx-auto max-w-shell px-5 py-12 sm:px-8 sm:py-16">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8">
