@@ -81,7 +81,7 @@ assert('a cut-off trade list gives no share', readWallets(trades.slice(0, 3), tr
 
 /* the whole report */
 const input = (over: Partial<WhyInput>): WhyInput => ({
-  symbol: 'ABC', venue: 'Coinbase ABC-USD', venueUrl: 'https://www.coinbase.com', isDex: false, series: seriesOf(noise(0.0005)), market: noise(0.0003), link: null, dayChanges: null,
+  now: T0 + 400 * STEP, symbol: 'ABC', venue: 'Coinbase ABC-USD', venueUrl: 'https://www.coinbase.com', isDex: false, series: seriesOf(noise(0.0005)), market: noise(0.0003), link: null, dayChanges: null,
   premium: null, openInterest: null, btcPremium: null, btcOpenInterest: null, headlines: [], trades: null, tradesCapped: false, promotions: null, releases: [], ...over
 });
 const quiet = explain(input({ series: seriesOf(new Array(289).fill(0).map((_, i) => (i % 2 ? 0.0002 : -0.0002))) }));
@@ -106,6 +106,9 @@ const news = explain(input({ series: seriesOf(add(noise(0.0005), 100, 106, 0.09)
 assert('only the headline near the move is shown', news.findings.filter((f) => f.id.startsWith('headline')).length === 1);
 for (const r of [quiet, alone, together, released, whale, zec, news]) assert('no broken numbers in the text', !/NaN|undefined|null|Infinity|—/.test(JSON.stringify([r.headline, r.summary, r.findings, r.checked, r.short])), r.summary);
 assert('chart ends on the day change', near(alone.line[alone.line.length - 1], alone.dayPct, 0.01) && alone.line.length === DAY_BARS + 1);
+
+const early = explain(input({ now: T0 + 289 * STEP - 120, series: seriesOf(add(noise(0.0005), 283, 289, 0.09)) }));
+assert('no time shown lies in the future', early.asOf === T0 + 289 * STEP - 120 && early.move !== null && early.move.end <= early.asOf && early.move.isRunning, early.move);
 
 /* text and lists */
 assert('durations', duration(300) === '5 min' && duration(3600) === '1h' && duration(8400) === '2h 20m');

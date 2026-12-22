@@ -277,6 +277,7 @@ async function build({ source, symbol, name, token }: WhyRequest): Promise<WhyRe
   ]);
 
   return explain({
+    now: Math.floor(Date.now() / 1000),
     symbol,
     venue: venueLabel(source),
     venueUrl: venueUrl(source),

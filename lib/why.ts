@@ -46,6 +46,8 @@ export interface PoolTrade {
 }
 
 export interface WhyInput {
+  /** Unix seconds. The last bar may still be filling, so no time shown may lie past this. */
+  now: number;
   symbol: string;
   venue: string;
   venueUrl: string;
@@ -205,7 +207,7 @@ export function explain(input: WhyInput): WhyReport {
     symbol,
     venue: input.venue,
     venueUrl: input.venueUrl,
-    asOf: series.t0 + n * STEP,
+    asOf: Math.min(input.now, series.t0 + n * STEP),
     lastPrice: series.close[n - 1],
     t0: series.t0,
     step: STEP,
@@ -232,7 +234,7 @@ export function explain(input: WhyInput): WhyReport {
   const from = isDistinct ? burst.from : 0;
   const to = isDistinct ? burst.to : n;
   const start = series.t0 + from * STEP;
-  const end = series.t0 + to * STEP;
+  const end = Math.min(input.now, series.t0 + to * STEP);
   const move = sumOf(returns, from, to);
   const direction: 1 | -1 = move >= 0 ? 1 : -1;
   const movePct = toPct(move);
@@ -382,7 +384,8 @@ export function explain(input: WhyInput): WhyReport {
   const vol = volume !== null && volume >= 1.5 ? `, on ${volume.toFixed(1)}× the volume of the rest of the day` : '';
   const since = isRunning ? ' It is still going.' : kept < 0 ? ' All of it has since been undone.' : kept < 0.7 ? ` It has since given back ${Math.round((1 - kept) * 100)}% of it.` : '';
   const unexplained = cause === 'own' && !findings.some((f) => f.grade === 'timing' || f.id === 'leverage' || f.id === 'spot');
-  const span = `${clock(series.t0 + burst.from * STEP)} to ${clock(series.t0 + burst.to * STEP)} UTC`;
+  const burstEnd = Math.min(input.now, series.t0 + burst.to * STEP);
+  const span = `${clock(series.t0 + burst.from * STEP)} to ${clock(burstEnd)} UTC`;
   const summary =
     (isDistinct
       ? `${symbol} moved ${points(movePct)} in ${duration(end - start)}, from ${span}${vol}.${since}`
@@ -396,7 +399,7 @@ export function explain(input: WhyInput): WhyReport {
     short,
     headline,
     summary,
-    move: { start: series.t0 + burst.from * STEP, end: series.t0 + burst.to * STEP, pct: toPct(burst.move), marketPct: market ? toPct(sumOf(market, burst.from, burst.to)) : null, volume, kept, isRunning, isDistinct },
+    move: { start: series.t0 + burst.from * STEP, end: burstEnd, pct: toPct(burst.move), marketPct: market ? toPct(sumOf(market, burst.from, burst.to)) : null, volume, kept, isRunning, isDistinct },
     findings,
     checked
   };

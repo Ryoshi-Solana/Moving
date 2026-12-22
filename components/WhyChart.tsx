@@ -52,7 +52,7 @@ export function WhyChart({ why }: { why: WhyReport }) {
             Typical large coin <span className={`num ${changeColor(marketLine[shown])}`}>{formatPercent(marketLine[shown])}</span>
           </span>
         ) : null}
-        <span className="num text-ink-3 sm:ml-auto">{clock(why.t0 + (shown + 1) * why.step)} UTC</span>
+        <span className="num text-ink-3 sm:ml-auto">{clock(Math.min(why.asOf, why.t0 + (shown + 1) * why.step))} UTC</span>
       </figcaption>
       <div
         className="relative mt-3 h-[200px] touch-pan-y rounded-[2px] border-y border-line sm:h-[260px]"
