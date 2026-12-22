@@ -205,7 +205,7 @@ const rangeConsolidation: Candidate = (s, asset) => {
     title: 'No material move',
     tone: 'neutral',
     score: round(score),
-    explanation: `Moves this small are ordinary for a listed coin. Look at the longer intervals and the bias below for direction.`
+    explanation: `Moves this small are ordinary. The 7-day and 30-day changes say more about where the price has been heading.`
   };
 };
 
