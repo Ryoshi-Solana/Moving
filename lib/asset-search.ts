@@ -1,4 +1,4 @@
-import { slugify } from '@/lib/asset-input';
+import { directQuery, slugify } from '@/lib/asset-input';
 import type { AssetSuggestion, CmcMapItem } from '@/types';
 
 /**
@@ -27,7 +27,7 @@ export function rankSuggestions(query: string, directory: CmcMapItem[], limit = 
 
   // Best (lowest) rank per ticker across the whole active directory: the
   // resolver sends a ticker to that asset, so any other asset sharing the
-  // ticker must be submitted by name instead.
+  // ticker must be submitted by its id instead (names collide too).
   const bestRankBySymbol = new Map<string, number>();
   for (const item of directory) {
     if (item.is_active === 0) continue;
@@ -57,7 +57,7 @@ export function rankSuggestions(query: string, directory: CmcMapItem[], limit = 
       name: item.name,
       symbol: item.symbol,
       rank: item.rank ?? null,
-      query: primaryTicker ? item.symbol : item.name,
+      query: primaryTicker ? item.symbol : directQuery(item.id),
       match,
       tier: TIER[match]
     });

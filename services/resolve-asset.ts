@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { classifyInput, looksLikeSymbol, slugify } from '@/lib/asset-input';
+import { classifyInput, directIdFrom, looksLikeSymbol, slugify } from '@/lib/asset-input';
 import { canonicalIdFor } from '@/lib/canonical-assets';
 import { AppError } from '@/lib/errors';
 import { resolveFromDexScreener } from '@/services/dexscreener';
@@ -99,6 +99,8 @@ async function resolveByText(query: string): Promise<{ quote: CmcQuoteItem; info
 
 /** Ticker/name -> CMC id without touching the quotes endpoint. */
 async function resolveId(query: string): Promise<number | null> {
+  const direct = directIdFrom(query);
+  if (direct !== null) return direct;
   if (looksLikeSymbol(query)) {
     const pinned = canonicalIdFor(query);
     if (pinned !== undefined) return pinned;

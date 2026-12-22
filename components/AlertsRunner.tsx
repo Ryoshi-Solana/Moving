@@ -8,6 +8,8 @@ import { formatPrice } from '@/lib/format';
 import type { WatchResponse } from '@/types';
 
 const POLL_MS = 60_000;
+/** A forgotten tab must not use up the data plan, so it checks far less often. */
+const HIDDEN_POLL_MS = 15 * 60_000;
 
 /**
  * Checks price alerts while a MOVING tab is open, and shows the toasts.
@@ -18,14 +20,17 @@ const POLL_MS = 60_000;
 export function AlertsRunner() {
   const list = useAlerts();
   const busy = useRef(false);
+  const checkedAt = useRef(0);
   const waiting = pendingKeys(list).join(',');
 
   useEffect(() => {
     if (!waiting) return;
 
     async function check() {
-      if (busy.current || document.visibilityState !== 'visible') return;
+      if (busy.current) return;
+      if (document.visibilityState !== 'visible' && Date.now() - checkedAt.current < HIDDEN_POLL_MS) return;
       busy.current = true;
+      checkedAt.current = Date.now();
       try {
         const res = await fetch(`/api/watch?keys=${encodeURIComponent(waiting)}`);
         if (!res.ok) return;
@@ -69,7 +74,7 @@ function Toasts() {
   const toasts = useToasts();
   if (toasts.length === 0) return null;
   return (
-    <div role="status" aria-live="polite" className="no-print pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4">
+    <div role="status" aria-live="polite" className="no-print pointer-events-none fixed inset-x-0 bottom-[calc(80px+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4 sm:bottom-4">
       {toasts.map((t) => (
         <div key={t.id} className="pop pointer-events-auto flex w-full max-w-[460px] items-start gap-3 rounded-[8px] border border-line-strong bg-overlay p-4 text-14 text-ink shadow-toast">
           <span aria-hidden="true" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" />

@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import { ImageResponse } from 'next/og';
 
 import { analyze } from '@/analysis/engine';
@@ -55,8 +58,24 @@ export async function GET(request: Request): Promise<Response> {
   const image = asset && reading ? assetCard(asset, reading, signal) : brandCard();
   return new ImageResponse(image, {
     ...SIZE,
+    fonts: await loadFonts(),
     headers: { 'Cache-Control': asset ? 'public, max-age=0, s-maxage=300, stale-while-revalidate=600' : 'public, max-age=0, s-maxage=60' }
   });
+}
+
+/** Read once per instance. The files are traced into the build from this literal path. */
+let fonts: Promise<Array<{ name: string; data: Buffer; weight: 400; style: 'normal' | 'italic' }>> | null = null;
+function loadFonts() {
+  fonts ??= Promise.all([
+    readFile(join(process.cwd(), 'assets/fonts/Geist-Regular.ttf')),
+    readFile(join(process.cwd(), 'assets/fonts/InstrumentSerif-Regular.ttf')),
+    readFile(join(process.cwd(), 'assets/fonts/InstrumentSerif-Italic.ttf'))
+  ]).then(([geist, serif, italic]) => [
+    { name: 'Geist', data: geist, weight: 400, style: 'normal' },
+    { name: 'Serif', data: serif, weight: 400, style: 'normal' },
+    { name: 'Serif', data: italic, weight: 400, style: 'italic' }
+  ]);
+  return fonts;
 }
 
 function Mark({ size }: { size: number }) {
@@ -91,7 +110,7 @@ function Brand() {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
       <Mark size={44} />
-      <div style={{ display: 'flex', fontSize: 30, letterSpacing: 6, fontWeight: 600 }}>MOVING</div>
+      <div style={{ display: 'flex', fontSize: 30, letterSpacing: 6 }}>MOVING</div>
     </div>
   );
 }
@@ -101,10 +120,21 @@ function brandCard() {
     <div style={frame}>
       <Brand />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-        <div style={{ display: 'flex', fontSize: 92, lineHeight: 1.02, letterSpacing: -3 }}>Why is this coin moving?</div>
+        <div style={{ display: 'flex', fontFamily: 'Serif', fontSize: 132, lineHeight: 1, letterSpacing: -3 }}>
+          Why is this coin<span style={{ fontStyle: 'italic', color: '#8CC4FC', marginLeft: 30 }}>moving?</span>
+        </div>
         <div style={{ display: 'flex', fontSize: 30, color: INK2 }}>The price, the evidence, and what it cannot tell you.</div>
       </div>
       <div style={{ display: 'flex', fontSize: 24, color: INK3, letterSpacing: 3 }}>WHYMOVING.FUN</div>
+    </div>
+  );
+}
+
+function Cell({ label, value, color }: { label: string; value: string; color: string }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 4, padding: '20px 26px', borderRadius: 14, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
+      <div style={{ display: 'flex', fontSize: 18, letterSpacing: 4, color: INK3 }}>{label}</div>
+      <div style={{ display: 'flex', fontFamily: 'Serif', fontSize: value.length > 24 ? 40 : 48, lineHeight: 1.1, color }}>{value}</div>
     </div>
   );
 }
@@ -124,8 +154,8 @@ function assetCard(asset: AssetSnapshot, reading: { title: string; tone: DriverT
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 20 }}>
-          <div style={{ display: 'flex', fontSize: 76, fontWeight: 600, letterSpacing: -2 }}>{asset.symbol}</div>
-          <div style={{ display: 'flex', fontSize: 34, color: INK2 }}>{asset.name.length > 28 ? `${asset.name.slice(0, 27)}…` : asset.name}</div>
+          <div style={{ display: 'flex', fontFamily: 'Serif', fontSize: 104, lineHeight: 1, letterSpacing: -2 }}>{asset.name.length > 20 ? `${asset.name.slice(0, 19)}…` : asset.name}</div>
+          <div style={{ display: 'flex', fontSize: 34, color: INK2 }}>{asset.symbol}</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 24 }}>
           <div style={{ display: 'flex', fontSize: 64, letterSpacing: -2 }}>{formatPrice(asset.price)}</div>
@@ -135,15 +165,9 @@ function assetCard(asset: AssetSnapshot, reading: { title: string; tone: DriverT
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 28 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 8, padding: '22px 26px', borderRadius: 18, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
-          <div style={{ display: 'flex', fontSize: 20, letterSpacing: 4, color: INK3 }}>READING</div>
-          <div style={{ display: 'flex', fontSize: 40, color: TONE[reading.tone] }}>{reading.title}</div>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 8, padding: '22px 26px', borderRadius: 18, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
-          <div style={{ display: 'flex', fontSize: 20, letterSpacing: 4, color: INK3 }}>BIAS</div>
-          <div style={{ display: 'flex', fontSize: 40, color: biasColor }}>{bias ? `${bias.label}  ${bias.score > 0 ? '+' : ''}${bias.score}` : 'No verified history'}</div>
-        </div>
+      <div style={{ display: 'flex', gap: 24 }}>
+        <Cell label="READING" value={reading.title} color={TONE[reading.tone]} />
+        <Cell label="BIAS" value={bias ? `${bias.label} ${bias.score > 0 ? '+' : ''}${bias.score}` : 'No verified history'} color={biasColor} />
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 22, color: INK3 }}>

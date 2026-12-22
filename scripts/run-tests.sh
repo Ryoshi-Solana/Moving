@@ -31,7 +31,7 @@ sed -i \
   "$STAGE"/*.ts
 
 pass=true
-for script in test-analysis test-resolution test-server-config test-public-links test-integration test-questions test-market-feeds test-dexscreener test-intelligence test-features test-signal test-alerts; do
+for script in test-analysis test-resolution test-server-config test-public-links test-integration test-questions test-market-feeds test-dexscreener test-intelligence test-features test-signal test-alerts test-resilience; do
   echo ""
   echo "─── ${script} ───────────────────────────────────────────────"
   if ! node --experimental-strip-types "$STAGE/${script}.ts"; then

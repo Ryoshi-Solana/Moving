@@ -53,6 +53,9 @@ export function Masthead() {
           <Link href="/market" className={buttonClass('ghost', 'sm', 'hidden !px-3 sm:inline-flex')}>
             Market
           </Link>
+          <Link href="/compare" className={buttonClass('ghost', 'sm', 'hidden !px-3 sm:inline-flex')}>
+            Compare
+          </Link>
           <Link
             href="/#watchlist"
             onClick={(event) => {
@@ -72,7 +75,7 @@ export function Masthead() {
               target="_blank"
               rel="noreferrer noopener"
               aria-label="MOVING on X (opens in a new tab)"
-              className={buttonClass('ghost', 'sm', 'hidden w-9 !px-0 sm:inline-flex')}
+              className={buttonClass('ghost', 'sm', 'hidden w-9 !px-0 lg:inline-flex')}
             >
               <XIcon className="h-4 w-4" />
             </a>
@@ -88,7 +91,7 @@ export function Masthead() {
               <Image src="/moving-mark.svg" alt="" aria-hidden="true" width={16} height={16} className="h-4 w-4" />
               {/* The mark alone below 360px, where the word would push the bar past the screen. */}
               <span className="max-[359px]:sr-only">
-                Buy<span className="hidden sm:inline"> $MOVING</span>
+                Buy<span className="hidden md:inline"> $MOVING</span>
               </span>
             </a>
           ) : null}

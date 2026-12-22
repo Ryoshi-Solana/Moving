@@ -25,10 +25,10 @@ const EVIDENCE_CLASSES = [
 export function Method() {
   return (
     <section id="method" className="no-print border-t border-line" aria-labelledby="method-title">
-      <div className="mx-auto grid max-w-shell gap-12 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-12">
+      <div className="mx-auto grid max-w-shell gap-12 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <p className="over">Method</p>
-          <h2 id="method-title" className="display mt-4 text-44 text-ink sm:text-60">
+          <h2 id="method-title" className="display mt-4 text-32 text-ink sm:text-44">
             How a reading is built
           </h2>
           <p className="mt-6 max-w-[40ch] text-16 text-ink-2">
@@ -62,7 +62,7 @@ export function Footer() {
           </p>
           <nav aria-label="Footer" className="no-print mt-4 flex flex-wrap gap-x-5 text-14">
             {[
-              ['/market', 'Market bias'],
+              ['/market', 'Market'],
               ['/compare', 'Compare'],
               ['/methodology', 'Methodology']
             ].map(([href, label]) => (

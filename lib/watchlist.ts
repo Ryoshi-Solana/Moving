@@ -1,3 +1,4 @@
+import { directQuery } from '@/lib/asset-input';
 import type { AssetSnapshot, WatchBaseline, WatchEntry, WatchKey, WatchReading } from '@/types';
 
 /**
@@ -23,6 +24,16 @@ export function watchKeyFor(asset: AssetSnapshot): WatchKey | null {
   }
   const key = `cmc:${asset.id}`;
   return CMC_KEY.test(key) ? key : null;
+}
+
+/**
+ * The query that reopens this exact asset later. The typed text may have been a
+ * loose name, and a ticker can belong to a better-ranked coin, so only a ticker
+ * that was typed as such is kept.
+ */
+export function reopenQuery(asset: AssetSnapshot, typed: string): string {
+  if (asset.dataSource === 'DexScreener') return asset.primaryContract?.address ?? typed;
+  return typed.trim().replace(/^\$/, '').toUpperCase() === asset.symbol.toUpperCase() ? asset.symbol : directQuery(asset.id);
 }
 
 export interface ParsedWatchKeys {

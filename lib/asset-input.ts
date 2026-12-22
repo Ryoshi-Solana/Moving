@@ -40,3 +40,17 @@ export function slugify(value: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
+
+/**
+ * A query that names exactly one CoinMarketCap asset. Tickers and names are
+ * shared by unrelated tokens, so an asset that does not own its ticker is
+ * reopened by id.
+ */
+export function directQuery(id: number): string {
+  return `cmc-${id}`;
+}
+
+export function directIdFrom(query: string): number | null {
+  const match = /^cmc-([1-9][0-9]{0,8})$/i.exec(query.trim());
+  return match ? Number(match[1]) : null;
+}

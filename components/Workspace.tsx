@@ -15,26 +15,27 @@ import { setCurrentDossier } from '@/components/stores';
 import { useMarketFeeds } from '@/components/useMarketFeeds';
 import { Watchlist } from '@/components/Watchlist';
 import { isHistoryRange } from '@/lib/history';
-import { watchKeyFor } from '@/lib/watchlist';
+import { formatPercent, formatPrice } from '@/lib/format';
+import { addRecent, parseRecent, type RecentQuery } from '@/lib/recent';
+import { reopenQuery, watchKeyFor } from '@/lib/watchlist';
 import type { AnalyzeResponse, ApiErrorBody, HistoryRange } from '@/types';
 
 type Status = 'idle' | 'loading' | 'done' | 'error';
 
 const RECENT_KEY = 'moving:recent-investigations';
-const RECENT_MAX = 6;
+const FRONT_TITLE = 'Why is this coin moving?';
 const GENERIC_ERROR: ApiErrorBody['error'] = { code: 'UPSTREAM_ERROR', message: 'Market data is temporarily unavailable. Please try again.' };
 
 /** Recent investigations live only in this browser (localStorage); nothing is sent anywhere. */
-function readRecent(): string[] {
+function readRecent(): RecentQuery[] {
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? '[]');
-    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string' && v.length <= 64).slice(0, RECENT_MAX) : [];
+    return parseRecent(window.localStorage.getItem(RECENT_KEY));
   } catch {
     return [];
   }
 }
 
-function writeRecent(list: string[]): void {
+function writeRecent(list: RecentQuery[]): void {
   try {
     window.localStorage.setItem(RECENT_KEY, JSON.stringify(list));
   } catch {
@@ -72,10 +73,13 @@ export function Workspace() {
   const [error, setError] = useState<ApiErrorBody['error'] | null>(null);
   const [query, setQuery] = useState('');
   const [range, setRange] = useState<HistoryRange>('7D');
-  const [recent, setRecent] = useState<string[]>([]);
+  const [recent, setRecent] = useState<RecentQuery[]>([]);
 
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  /** What is on screen, and where the front page was left. */
+  const shown = useRef('');
+  const frontScroll = useRef(0);
   const feeds = useMarketFeeds();
 
   useEffect(() => setRecent(readRecent()), []);
@@ -96,9 +100,9 @@ export function Workspace() {
       setResult(body);
       setStatus('done');
       setCurrentDossier({ query: q, symbol: body.asset.symbol, name: body.asset.name, key: watchKeyFor(body.asset) });
-      const label = body.asset.dataSource === 'DexScreener' ? q : body.asset.symbol;
+      document.title = `${body.asset.symbol} ${formatPrice(body.asset.price)} (${formatPercent(body.asset.percentChange24h)}) | MOVING`;
       setRecent((prev) => {
-        const next = [label, ...prev.filter((v) => v.toUpperCase() !== label.toUpperCase())].slice(0, RECENT_MAX);
+        const next = addRecent(prev, { query: reopenQuery(body.asset, q), label: body.asset.symbol });
         writeRecent(next);
         return next;
       });
@@ -127,6 +131,11 @@ export function Workspace() {
         if (url.href !== window.location.href) window.history[history === 'push' ? 'pushState' : 'replaceState'](null, '', url);
       }
 
+      if (q && !shown.current) frontScroll.current = window.scrollY;
+      // Back to the front page returns to where the reader left it.
+      const top = !q && history === 'none' ? frontScroll.current : 0;
+      shown.current = q;
+      document.title = q ? `${q.length > 14 ? `${q.slice(0, 6)}…` : q} | MOVING` : FRONT_TITLE;
       document.documentElement.dataset.view = q ? 'dossier' : 'front';
       withTransition(() => {
         setQuery(q);
@@ -142,7 +151,7 @@ export function Workspace() {
           setStatus('loading');
           setResult(null);
         }
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        window.scrollTo({ top, behavior: 'instant' as ScrollBehavior });
       });
       if (q) void fetchDossier(q);
     },
@@ -155,7 +164,9 @@ export function Workspace() {
     if (initial.q) show(initial.q, 'none', initial.range);
     const onPop = () => {
       const next = readUrl();
-      show(next.q, 'none', next.range);
+      // A section link (#bias) also lands here. Same dossier: keep it, and let the browser scroll.
+      if (next.q === shown.current) setRange(next.range);
+      else show(next.q, 'none', next.range);
     };
     const onInvestigate = (event: Event) => show((event as CustomEvent<string>).detail ?? '', 'push');
     window.addEventListener('popstate', onPop);
@@ -197,11 +208,11 @@ export function Workspace() {
         />
         <Watchlist onPick={pick} />
         <section id="screens" aria-labelledby="screens-title" className="border-t border-line">
-          <div className="mx-auto max-w-shell px-5 py-16 sm:px-8 sm:py-24">
+          <div className="mx-auto max-w-shell px-5 py-12 sm:px-8 sm:py-16">
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
-              <div className="lg:col-span-4">
+              <div className="lg:col-span-6">
                 <p className="over">Screens over the top 100</p>
-                <h2 id="screens-title" className="display mt-3 text-44 text-ink sm:text-60">
+                <h2 id="screens-title" className="display mt-3 text-32 text-ink sm:text-44">
                   Worth a closer look
                 </h2>
               </div>

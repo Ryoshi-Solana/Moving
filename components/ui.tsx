@@ -45,10 +45,10 @@ export function SectionHead({
   aside?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-line pb-3">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line pb-4">
       <h2 id={id} className="flex items-baseline gap-3">
         {index ? <span className="over">{index}</span> : null}
-        <span className="text-18 font-medium text-ink">{title}</span>
+        <span className="display text-32 text-ink">{title}</span>
       </h2>
       {aside ? <div className="text-13 text-ink-3">{aside}</div> : null}
     </div>
@@ -71,7 +71,7 @@ export function Figure({
 }) {
   const missing = value === '—';
   return (
-    <div className={`flex min-w-0 flex-col gap-2 px-4 py-4 sm:px-6 sm:py-5 ${className}`}>
+    <div className={`flex min-w-0 flex-col gap-2 px-3 py-4 first:pl-0 sm:px-5 sm:py-5 ${className}`}>
       <dt className="over">{label}</dt>
       <dd className="min-w-0">
         {missing ? (

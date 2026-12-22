@@ -4,10 +4,10 @@ import { Geist, Geist_Mono, Instrument_Serif } from 'next/font/google';
 import './globals.css';
 import { AlertsRunner } from '@/components/AlertsRunner';
 import { CommandPalette } from '@/components/CommandPalette';
+import { PhoneNav } from '@/components/PhoneNav';
 import { APP } from '@/lib/config';
+import { SITE_URL, pageMeta } from '@/lib/site';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
-
-const SITE_URL = 'https://www.whymoving.fun';
 
 // Display serif for headlines and readings only; Geist for text and UI;
 // Geist Mono for every measurement. See docs/design-direction.md.
@@ -17,32 +17,9 @@ const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-mono', display: 
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  alternates: { canonical: '/' },
-  title: 'Why is this coin moving?',
-  description: APP.tagline,
   applicationName: APP.name,
-  openGraph: {
-    title: 'Why is this coin moving?',
-    description: APP.tagline,
-    siteName: APP.short,
-    url: '/',
-    type: 'website',
-    images: [
-      {
-        url: '/moving-x-banner-1500x500.jpg',
-        width: 1500,
-        height: 500,
-        alt: 'MOVING — Why is this coin moving?'
-      }
-    ]
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Why is this coin moving?',
-    description: APP.tagline,
-    images: ['/moving-x-banner-1500x500.jpg']
-  },
-  robots: { index: true, follow: true }
+  robots: { index: true, follow: true },
+  ...pageMeta({ title: 'Why is this coin moving?', description: APP.tagline, path: '/' })
 };
 
 export const viewport: Viewport = {
@@ -67,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
+        <PhoneNav />
         <CommandPalette />
         <AlertsRunner />
       </body>

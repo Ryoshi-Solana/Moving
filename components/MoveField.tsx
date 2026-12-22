@@ -54,7 +54,7 @@ export function MoveField({ points, asOf, activeId, onPick }: Props) {
     if (!svg || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width;
-      if (width > 0) setK(Math.min(2.2, Math.max(1, W / width)));
+      if (width > 0) setK(Math.min(2.2, Math.max(0.7, W / width)));
     });
     observer.observe(svg);
     return () => observer.disconnect();
@@ -97,9 +97,11 @@ export function MoveField({ points, asOf, activeId, onPick }: Props) {
     const boxes: Array<{ x: number; y: number; w: number; h: number }> = [];
     const ids = new Set<number>();
     for (const item of ranked) {
-      if (ids.size >= (k > 1.5 ? 4 : 6)) break;
+      if (ids.size >= (k > 1.5 ? 5 : 10)) break;
       const box = { x: item.x + item.r + 3, y: item.y - 9 * k, w: (item.p.symbol.length * 7.4 + 6) * k, h: 14 * k };
       if (box.x + box.w > W - pad.right) continue;
+      // Nor may a label cover another coin's dot.
+      if (placed.some((o) => o !== item && o.x + o.r > box.x && o.x - o.r < box.x + box.w && o.y + o.r > box.y && o.y - o.r < box.y + box.h)) continue;
       if (boxes.some((b) => box.x < b.x + b.w && box.x + box.w > b.x && box.y < b.y + b.h && box.y + box.h > b.y)) continue;
       boxes.push(box);
       ids.add(item.p.id);

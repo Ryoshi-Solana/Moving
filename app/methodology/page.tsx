@@ -6,14 +6,17 @@ import { Masthead } from '@/components/Masthead';
 import { FRESHNESS_LIMITS } from '@/lib/freshness';
 import { MAX_PRICE_GAP } from '@/lib/history';
 import { MODEL_STUDY } from '@/lib/model-study';
+import { GROUP_MIN_DAYS, GROUP_SIZE, VOL_DAYS } from '@/lib/resilience';
+import { RESILIENCE_STUDY } from '@/lib/resilience-study';
+import { pageMeta } from '@/lib/site';
 import { hasEdge } from '@/lib/study-verdict';
 import { HORIZON_DAYS, MIN_CANDLES, MIN_EFFECTIVE_SAMPLES, SIDE_THRESHOLD, STRONG_THRESHOLD, WEIGHTS } from '@/lib/signal';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: 'Methodology · MOVING',
-  description: 'How MOVING reads a coin, how the bias is calculated, and how that rule has actually scored.',
-  alternates: { canonical: '/methodology' }
-};
+  description: 'How MOVING reads a coin, how bias and resilience are calculated, and how those rules have actually scored.',
+  path: '/methodology'
+});
 
 const INPUTS = [
   { name: 'Trend', weight: WEIGHTS.trend, rule: 'Close against its 20-day average, and the 20-day average against the 50-day.' },
@@ -37,6 +40,15 @@ const points = (hit: number, base: number) => {
 
 const date = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
+type Period = typeof RESILIENCE_STUDY.chosenOn | typeof RESILIENCE_STUDY.checkedOn;
+const RESILIENCE_ROWS: Array<{ label: string; pick: (p: Period) => string }> = [
+  { label: 'Calmest fifth beat the median', pick: (p) => `${p.calmBeats.toFixed(1)}%` },
+  { label: 'Wildest fifth trailed the median', pick: (p) => `${p.wildLags.toFixed(1)}%` },
+  { label: 'Calm, in weeks most coins fell', pick: (p) => `${p.calmWhenFell.toFixed(1)}%` },
+  { label: 'Calm, in weeks most coins rose', pick: (p) => `${p.calmWhenRose.toFixed(1)}%` },
+  { label: 'Weeks measured', pick: (p) => String(p.weeks) }
+];
+
 function H2({ id, children }: { id: string; children: React.ReactNode }) {
   return (
     <h2 id={id} className="display mt-16 text-32 text-ink sm:text-44">
@@ -54,8 +66,8 @@ export default function MethodologyPage() {
         <p className="over">Methodology</p>
         <h1 className="display mt-4 text-44 text-ink sm:text-60">What is measured, and how well it works</h1>
         <p className="mt-6 text-16 text-ink-2">
-          MOVING keeps measurements, rule-based readings and unknowns apart. This page gives the rules behind the bias, where the data comes
-          from, and the record of the rule, including where it fails.
+          MOVING keeps measurements, rule-based readings and unknowns apart. This page gives the rules behind the bias and
+          resilience, where the data comes from, and the record of each rule, including where it fails.
         </p>
 
         <H2 id="bias">The bias score</H2>
@@ -127,6 +139,60 @@ export default function MethodologyPage() {
           We tried ignoring a coin&apos;s call when Bitcoin&apos;s pointed the other way. On the {coins.length - 1} other coins, bullish calls moved
           from {btcFilter.plain.bullish.hitRate}% to {btcFilter.filtered.bullish.hitRate}% right and bearish calls from{' '}
           {btcFilter.plain.bearish.hitRate}% to {btcFilter.filtered.bearish.hitRate}%. Changes that small are noise, so the rule was not changed.
+        </p>
+
+        <H2 id="resilience">Resilience</H2>
+        <p className="mt-4 text-16 text-ink-2">
+          One input: how much a coin&apos;s price swings on a normal day, measured as the standard deviation of its last {VOL_DAYS} closed daily returns. The coin is
+          then ranked against the {GROUP_SIZE} most traded coins on Coinbase, without stablecoins, wrapped tokens or anything listed for less than{' '}
+          {GROUP_MIN_DAYS} days. The calmest fifth is called calm and the wildest fifth wild.
+        </p>
+        <h3 className="mt-10 text-18 font-medium text-ink">Its record</h3>
+        <p className="mt-3 text-16 text-ink-2">
+          Every week we took the {GROUP_SIZE} most traded coins as they were known on that day, delisted ones included ({RESILIENCE_STUDY.coins} coins in all), and
+          compared the next 7 days with the median coin of the group. The rule was chosen on the first period and then checked, unchanged, on the second.
+          A coin flip gives 50%.
+        </p>
+        <table className="mt-6 w-full table-fixed border-collapse text-left">
+          <caption className="sr-only">How often calm coins beat and wild coins trailed the median coin</caption>
+          <thead>
+            <tr className="border-b border-line">
+              <th scope="col" className="over w-[44%] py-3 font-normal">Next 7 days</th>
+              <th scope="col" className="over py-3 text-right font-normal">2017 to 2023</th>
+              <th scope="col" className="over py-3 text-right font-normal">Since 2024</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {RESILIENCE_ROWS.map((r) => (
+              <tr key={r.label}>
+                <th scope="row" className="py-3 pr-4 text-14 font-normal text-ink-2">{r.label}</th>
+                <td className="num py-3 text-right text-14 text-ink">{r.pick(RESILIENCE_STUDY.chosenOn)}</td>
+                <td className="num py-3 text-right text-14 text-ink">{r.pick(RESILIENCE_STUDY.checkedOn)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-13 text-ink-3">
+          Averaged over the seven possible weekday starts, so no lucky start is picked. Data to {date(RESILIENCE_STUDY.checkedOn.to)}. Fees and slippage are not
+          included.
+        </p>
+        <h3 className="mt-10 text-18 font-medium text-ink">What it does not say</h3>
+        <ul className="mt-3 space-y-3 text-16 text-ink-2">
+          <li>It does not say a calm coin will rise. It compares coins with each other, and in a falling market calm coins usually fall too.</li>
+          <li>
+            Nearly all of the advantage comes from weeks when most coins fell. When most coins rose, calm coins lagged more often than not.
+          </li>
+          <li>
+            Being ahead often is not the same as making more. The average gain over the group was {RESILIENCE_STUDY.checkedOn.calmExcessPerWeek}% a week since 2024
+            and {RESILIENCE_STUDY.chosenOn.calmExcessPerWeek}% before, before costs.
+          </li>
+          <li>The record covers the most traded coins only. For anything else, including DEX tokens, the dossier says so.</li>
+        </ul>
+        <h3 className="mt-10 text-18 font-medium text-ink">Tested and left out</h3>
+        <p className="mt-3 text-16 text-ink-2">
+          Resilience is what survived a wider search for a better rule. Price momentum over several windows, moving averages, breakouts, RSI, futures funding rates,
+          the Fear and Greed index, a Bitcoin trend filter and a model combining them were tested for direction in the same way. None was reliable enough on the
+          first period to use. A forecast of the coming week&apos;s trading range also fell short of the improvement we had required beforehand.
         </p>
 
         <H2 id="data">Data and checks</H2>

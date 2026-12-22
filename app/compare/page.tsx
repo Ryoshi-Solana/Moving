@@ -4,12 +4,13 @@ import { Footer } from '@/components/Chrome';
 import { Compare } from '@/components/Compare';
 import { Masthead } from '@/components/Masthead';
 import { compareQueries } from '@/lib/compare';
+import { pageMeta } from '@/lib/site';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: 'Compare coins · MOVING',
   description: 'Up to four coins side by side: the same figures, the same rules, and the differences in how each was measured.',
-  alternates: { canonical: '/compare' }
-};
+  path: '/compare'
+});
 
 export default async function ComparePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = new URLSearchParams();

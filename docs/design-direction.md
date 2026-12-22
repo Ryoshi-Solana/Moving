@@ -123,3 +123,12 @@ site's one opinion, so it is the one claim that always ships with its own track 
 - Alerts are price levels stored in the browser and checked while a tab is open; the page says so.
 - Share links (`/s/SYMBOL`) carry a generated 1200x630 card built from the same resolver, engine and history
   gate as the dossier.
+
+## Second edition
+
+- **Front page.** The hero's right half carries the lead: the most active coins. The scatter is paired with the calm and wild ends of the resilience ranking.
+- **Dossier.** The price sits in the header. Under it, one row holds every reading (today's reading, its size next to a normal day, bias, resilience), each linking to its section. Order: reading and figures, price, bias, resilience, evidence, signals, sources, questions.
+- **Section heads** are set in the display serif at 32px, so a long page can be scanned.
+- **Phones** get a fixed bottom bar: Home, Market, Compare, Watchlist.
+- **Charts** are drawn in CSS pixels, so axis text is 12px at every width. A chart label may not cover another coin's dot, and a score is printed under its marker.
+- **Resilience** uses no positive or negative colour. Calm is not good news and wild is not bad news.

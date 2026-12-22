@@ -82,7 +82,7 @@ const broadParticipation: Candidate = (s, asset) => {
     score: round(score),
     explanation: `${formatCompactUsd(asset.volume24h)} changed hands against a ${formatCompactUsd(
       asset.marketCap
-    )} market cap — turnover of ${formatRatio(s.turnover)}. Activity is spread across the book rather than sitting in one metric.`
+    )} market cap, a turnover of ${formatRatio(s.turnover)}. Activity is spread across the book rather than sitting in one metric.`
   };
 };
 
@@ -205,7 +205,7 @@ const rangeConsolidation: Candidate = (s, asset) => {
     title: 'No material move',
     tone: 'neutral',
     score: round(score),
-    explanation: `Price is ${formatPercent(asset.percentChange24h)} over 24 hours on flat volume. There is no meaningful move here to explain.`
+    explanation: `Moves this small are ordinary. The 7-day and 30-day changes say more about where the price has been heading.`
   };
 };
 
@@ -354,7 +354,7 @@ export function buildVerdict(primary: Driver, s: Signals, asset: AssetSnapshot):
       )} of volume against a ${formatCompactUsd(asset.marketCap)} market cap. The data indicates buying interest is spread across the book rather than concentrated in a single metric.`;
 
     case 'thin-liquidity-momentum':
-      return `${name} is up ${price}, but trading volume did not expand proportionally (${volume}). This may indicate thin-liquidity momentum rather than broad market participation — moves like this can retrace as quickly as they appear.`;
+      return `${name} is up ${price}, but trading volume did not expand proportionally (${volume}). This may indicate thin-liquidity momentum rather than broad market participation: moves like this can retrace as quickly as they appear.`;
 
     case 'selling-pressure':
       return `${name} is down ${price} with volume up ${volume}. The data suggests active selling into real liquidity rather than a quiet fade, which is the more decisive form of a drawdown.`;
@@ -368,7 +368,7 @@ export function buildVerdict(primary: Driver, s: Signals, asset: AssetSnapshot):
       )} of its market cap. That combination is characteristic of short-horizon speculative flow, and the data cannot tell you which side it resolves on.`;
 
     case 'rising-activity':
-      return `${name} has only moved ${price}, but volume is up ${volume}. The likely driver is a build in market activity ahead of price — attention is rising faster than the quote is.`;
+      return `${name} has only moved ${price}, but volume is up ${volume}. The likely driver is a build in market activity ahead of price: attention is rising faster than the quote is.`;
 
     case 'trend-continuation':
       return `${name}'s 24h move (${price}) extends a ${formatPercent(

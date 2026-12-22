@@ -1,6 +1,8 @@
-/** −100 … +100 track with a marker. Position is set once; nothing animates it. */
+/** −100 to +100 track with a marker, and the score printed under the marker. */
 export function ScoreBar({ score }: { score: number }) {
   const pos = ((score + 100) / 200) * 100;
+  // The number stays inside the track at the extremes, and an end label gives way to it.
+  const label = Math.min(95, Math.max(5, pos));
   return (
     <div className="mt-6" role="img" aria-label={`Score ${score} on a scale from minus 100 to plus 100`}>
       <div className="relative h-2 rounded-full bg-overlay">
@@ -13,10 +15,13 @@ export function ScoreBar({ score }: { score: number }) {
           style={{ left: `calc(${pos}% - 8px)` }}
         />
       </div>
-      <div className="num mt-2 flex justify-between text-12 text-ink-3">
-        <span>-100</span>
-        <span className="text-ink">{score > 0 ? '+' : ''}{score}</span>
-        <span>+100</span>
+      <div className="num relative mt-2 h-4 text-12 text-ink-3" aria-hidden="true">
+        {pos > 18 ? <span className="absolute left-0">−100</span> : null}
+        <span className="absolute -translate-x-1/2 text-14 text-ink" style={{ left: `${label}%` }}>
+          {score > 0 ? '+' : score < 0 ? '−' : ''}
+          {Math.abs(score)}
+        </span>
+        {pos < 82 ? <span className="absolute right-0">+100</span> : null}
       </div>
     </div>
   );

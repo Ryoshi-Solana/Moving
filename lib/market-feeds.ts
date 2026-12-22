@@ -207,13 +207,13 @@ export function buildDiscoveryBoards(pool: AssetSnapshot[]): DiscoveryBoard[] {
     {
       key: 'unconfirmed-moves',
       title: 'Moving without volume',
-      criterion: `Price moved ${UNCONFIRMED_MIN_MOVE}% or more either way while 24h volume did not rise — moves with less participation behind them.`,
+      criterion: `Price moved ${UNCONFIRMED_MIN_MOVE}% or more either way while 24h volume did not rise: moves with less participation behind them.`,
       entries: unconfirmed
     },
     {
       key: 'heavy-turnover',
       title: 'Heavy turnover',
-      criterion: `24h volume worth at least ${THRESHOLDS.turnover.elevated} of market cap — unusually active trading for the asset's size.`,
+      criterion: `24h volume worth at least ${THRESHOLDS.turnover.elevated} of market cap: unusually active trading for the asset's size.`,
       entries: turnover
     }
   ];

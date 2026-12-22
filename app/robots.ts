@@ -1,12 +1,13 @@
 import type { MetadataRoute } from 'next';
 
-const SITE_URL = 'https://www.whymoving.fun';
+import { SITE_URL } from '@/lib/site';
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: '*',
-      allow: '/',
+      // The share cards live under /api and link-preview crawlers must be able to fetch them.
+      allow: ['/', '/api/card'],
       disallow: ['/api/']
     },
     sitemap: `${SITE_URL}/sitemap.xml`
