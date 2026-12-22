@@ -174,3 +174,19 @@ export function MoonIcon({ className = 'h-4 w-4' }: IconProps) {
     </svg>
   );
 }
+
+export function HomeIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9" />
+    </Stroke>
+  );
+}
+
+export function MarketIcon({ className = 'h-4 w-4' }: IconProps) {
+  return (
+    <Stroke className={className}>
+      <path d="M5 19v-6M10 19V9M15 19v-8M20 19V5" />
+    </Stroke>
+  );
+}

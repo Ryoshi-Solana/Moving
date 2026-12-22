@@ -5,7 +5,7 @@ import type { BiasSide, BiasTimeline as Timeline } from '@/types';
 const FILL: Record<BiasSide, string> = { bullish: 'bg-pos', neutral: 'bg-ink-3/40', bearish: 'bg-neg' };
 const TEXT: Record<BiasSide, string> = { bullish: 'text-pos', neutral: 'text-ink-2', bearish: 'text-neg' };
 const WORD: Record<BiasSide, string> = { bullish: 'Bullish', neutral: 'Neutral', bearish: 'Bearish' };
-const SHOWN_CHANGES = 6;
+const SHOWN_CHANGES = 4;
 const W = 600;
 const H = 96;
 

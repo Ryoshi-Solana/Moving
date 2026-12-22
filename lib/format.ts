@@ -22,6 +22,9 @@ function trimTrailingZeros(value: string): string {
   return value.includes('.') ? value.replace(/0+$/, '').replace(/\.$/, '') : value;
 }
 
+/** Past this share a value rounds into the next unit, so 999,999 reads 1M and not 1000K. */
+const ROUNDS_UP = 0.999995;
+
 export function formatCompactUsd(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   const abs = Math.abs(value);
@@ -33,7 +36,7 @@ export function formatCompactUsd(value: number | null | undefined): string {
     [1e3, 'K']
   ];
   for (const [size, suffix] of units) {
-    if (abs >= size) return `${sign}$${trim(abs / size)}${suffix}`;
+    if (abs >= size * ROUNDS_UP) return `${sign}$${trim(abs / size)}${suffix}`;
   }
   return `${sign}$${abs.toFixed(2)}`;
 }
@@ -48,7 +51,7 @@ export function formatCompactNumber(value: number | null | undefined): string {
     [1e3, 'K']
   ];
   for (const [size, suffix] of units) {
-    if (abs >= size) return `${trim(abs / size)}${suffix}`;
+    if (abs >= size * ROUNDS_UP) return `${trim(abs / size)}${suffix}`;
   }
   return abs.toLocaleString('en-US', { maximumFractionDigits: 0 });
 }
@@ -62,6 +65,8 @@ export function formatPercent(value: number | null | undefined, opts: { signed?:
   const digits = opts.digits ?? (Math.abs(value) >= 10 ? 1 : 2);
   const sign = opts.signed !== false && value > 0 ? '+' : '';
   const body = trimTrailingZeros(value.toFixed(digits));
+  // A move that rounds away has no direction: "0%", never "-0%" or "+0%".
+  if (Number(body) === 0) return '0%';
   return `${sign}${body}%`;
 }
 

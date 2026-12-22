@@ -595,7 +595,34 @@ export interface SignalResponse {
   reading: SignalReading | null;
   backtest: Backtest | null;
   timeline: BiasTimeline | null;
+  /** Standard deviation of the last 30 closed daily returns (0.03 = 3%). */
+  volatility: number | null;
   fetchedAt: string;
+}
+
+/* ------------------------------------------------------------------ *
+ * Resilience (lib/resilience.ts): calmness against the most traded coins
+ * ------------------------------------------------------------------ */
+
+export type ResilienceBand = 'calm' | 'middle' | 'wild';
+
+export interface ResilienceBoard {
+  /** The reference group, calmest first. */
+  coins: Array<{ symbol: string; volatility: number }>;
+  fetchedAt: string;
+}
+
+export interface ResiliencePlace {
+  /** 1 = calmest. */
+  rank: number;
+  total: number;
+  /** Coins in the group that swing more than this one. */
+  wilder: number;
+  /** Coins it was compared with. */
+  others: number;
+  band: ResilienceBand;
+  /** False when the coin is not one of the most traded, which the record covers. */
+  inGroup: boolean;
 }
 
 /* ------------------------------------------------------------------ *

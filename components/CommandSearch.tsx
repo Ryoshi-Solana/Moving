@@ -4,6 +4,7 @@ import { forwardRef, useEffect, useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/Button';
 import { CloseIcon, SearchIcon } from '@/components/icons';
+import type { RecentQuery } from '@/lib/recent';
 import type { AssetSuggestion } from '@/types';
 
 const EXAMPLES = ['BTC', 'SOL', 'PEPE', 'BONK'];
@@ -14,7 +15,7 @@ interface Props {
   onChange: (value: string) => void;
   onSubmit: (query: string) => void;
   loading: boolean;
-  recent: string[];
+  recent: RecentQuery[];
   onClearRecent: () => void;
   /** Single-line variant shown above an open dossier. */
   compact?: boolean;
@@ -42,24 +43,18 @@ export const CommandSearch = forwardRef<HTMLInputElement, Props>(function Comman
   const [suggestions, setSuggestions] = useState<AssetSuggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const abortRef = useRef<AbortController | null>(null);
-  const skipNextFetch = useRef(false);
+  /** Text that was just submitted needs no suggestions. */
+  const submitted = useRef('');
 
   useEffect(() => {
     const q = value.trim();
-    if (skipNextFetch.current) {
-      skipNextFetch.current = false;
-      return;
-    }
     // Addresses and very long input go straight to the resolver.
-    if (q.length === 0 || q.length >= 30) {
+    if (q.length === 0 || q.length >= 30 || q === submitted.current) {
       setSuggestions([]);
       return;
     }
+    const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      abortRef.current?.abort();
-      const controller = new AbortController();
-      abortRef.current = controller;
       fetch(`/api/suggest?q=${encodeURIComponent(q)}`, { signal: controller.signal })
         .then((r) => r.json() as Promise<{ suggestions?: AssetSuggestion[] }>)
         .then((body) => {
@@ -67,16 +62,20 @@ export const CommandSearch = forwardRef<HTMLInputElement, Props>(function Comman
           setActive(-1);
         })
         .catch(() => {
-          /* Autocomplete is optional — search still works without it. */
+          /* Autocomplete is optional: search still works without it. */
         });
     }, SUGGEST_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      // A late answer for older text must not replace the current list.
+      controller.abort();
+    };
   }, [value]);
 
   function submit(query: string) {
     const q = query.trim();
     if (!q || loading) return;
-    skipNextFetch.current = true;
+    submitted.current = q;
     onChange(q);
     setOpen(false);
     setSuggestions([]);
@@ -201,9 +200,9 @@ export const CommandSearch = forwardRef<HTMLInputElement, Props>(function Comman
           {recent.length > 0 ? (
             <>
               <span className="over mr-2">Recent</span>
-              {recent.map((q) => (
-                <button key={q} type="button" className="chip" onClick={() => submit(q)}>
-                  {q.length > 14 ? `${q.slice(0, 6)}…${q.slice(-4)}` : q}
+              {recent.map((r) => (
+                <button key={r.query} type="button" className="chip" onClick={() => submit(r.query)}>
+                  {r.label.length > 14 ? `${r.label.slice(0, 6)}…${r.label.slice(-4)}` : r.label}
                 </button>
               ))}
               <button type="button" onClick={onClearRecent} className="ml-1 inline-flex min-h-[44px] items-center px-2 text-13 text-ink-3 hover:text-ink sm:min-h-[32px]">

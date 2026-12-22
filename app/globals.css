@@ -71,6 +71,13 @@ html[data-theme='light'] {
     font-feature-settings: 'ss01', 'cv11';
   }
 
+  /* Room for the phone navigation bar. */
+  @media screen and (max-width: 639.9px) {
+    body {
+      padding-bottom: calc(65px + env(safe-area-inset-bottom));
+    }
+  }
+
   h1,
   h2,
   h3 {

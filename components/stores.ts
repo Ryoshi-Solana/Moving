@@ -152,6 +152,10 @@ if (typeof window !== 'undefined') {
   });
 }
 
+/** What the reader is told about when alerts run. Keep in step with AlertsRunner. */
+export const ALERT_NOTE =
+  'Checked every minute while MOVING is in view, and every 15 minutes while it is open in a background tab. Close every tab and nothing is checked.';
+
 export const alerts = {
   /** Returns false when the level is not a valid alert for this price. */
   add(asset: { key: WatchKey; symbol: string; name: string }, level: number, price: number, label: string): boolean {

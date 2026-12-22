@@ -150,7 +150,7 @@ export function Compare({ initial }: { initial: string[] }) {
     <div className="mx-auto max-w-shell px-5 pb-24 sm:px-8">
       <header className="pb-10 pt-12 sm:pt-20">
         <p className="over">Side by side</p>
-        <h1 className="display mt-4 text-60 text-ink sm:text-88">Compare</h1>
+        <h1 className="display mt-4 text-44 text-ink sm:text-60">Compare</h1>
         <p className="mt-6 max-w-[52ch] text-18 text-ink-2">
           Up to four coins, the same figures and the same rules. Differences in how each was measured are listed first.
         </p>

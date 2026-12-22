@@ -116,7 +116,7 @@ export function momentumStrength(asset: AssetSnapshot): QuestionAnswer {
     accelerating: 'The last hour is pacing well ahead of the 24h average, which suggests the move is accelerating.',
     fading: 'The last hour is pacing well behind the 24h average, which suggests the move is losing steam.',
     steady:
-      'The last hour is pacing roughly in line with the 24h average — the move looks stable rather than speeding up or slowing down.',
+      'The last hour is pacing roughly in line with the 24h average: the move looks stable rather than speeding up or slowing down.',
     mixed: 'The last hour is pointing against the 24h direction, so the short-term picture is mixed.',
     unknown: 'There is not enough short-term data to say whether the move is strengthening or fading.'
   };
@@ -140,10 +140,10 @@ export function volumeConfirmationAnswer(asset: AssetSnapshot, s: Signals): Ques
       asset.volumeChange24h === null
         ? 'Volume change data is not available for this asset, so confirmation cannot be assessed.'
         : confirmed
-          ? `Yes — volume is up ${formatPercent(asset.volumeChange24h)}, which supports the ${
+          ? `Yes: volume is up ${formatPercent(asset.volumeChange24h)}, which supports the ${
               asset.percentChange24h && asset.percentChange24h > 0 ? 'upward' : 'downward'
             } price move.`
-          : `Not strongly — volume changed only ${formatPercent(asset.volumeChange24h)}, which does not clearly back the price move.`,
+          : `Not strongly: volume changed only ${formatPercent(asset.volumeChange24h)}, which does not clearly back the price move.`,
     dataUsed: [
       dp('Volume change 24h', formatPercent(asset.volumeChange24h)),
       dp('Volume / market cap', formatRatio(s.turnover)),
@@ -161,7 +161,7 @@ export function momentumDirection(asset: AssetSnapshot): QuestionAnswer {
     fading: `The 24h move (${formatPercent(
       asset.percentChange24h
     )}) is running behind the 7d daily pace, suggesting momentum is fading relative to the recent trend.`,
-    steady: `The 24h move is roughly in line with the 7d pace — momentum looks steady rather than shifting.`,
+    steady: `The 24h move is roughly in line with the 7d pace: momentum looks steady rather than shifting.`,
     mixed: `The 24h direction is running against the 7d trend, so the medium-term picture is mixed.`,
     unknown: 'There is not enough 7-day data to compare against the 24h move.'
   };
@@ -177,10 +177,10 @@ export function momentumDirection(asset: AssetSnapshot): QuestionAnswer {
 export function activityIntensity(asset: AssetSnapshot, s: Signals): QuestionAnswer {
   const level = s.turnoverLevel;
   const copy: Record<typeof level, string> = {
-    extreme: 'Turnover relative to market cap is very high — activity here is elevated well beyond typical levels.',
-    elevated: 'Turnover relative to market cap is elevated — more of the asset is changing hands than usual.',
-    normal: 'Turnover relative to market cap is in a normal range — nothing unusual about current activity levels.',
-    dormant: 'Turnover relative to market cap is low — trading activity is muted right now.',
+    extreme: 'Turnover relative to market cap is very high: activity here is elevated well beyond typical levels.',
+    elevated: 'Turnover relative to market cap is elevated: more of the asset is changing hands than usual.',
+    normal: 'Turnover relative to market cap is in a normal range: nothing unusual about current activity levels.',
+    dormant: 'Turnover relative to market cap is low: trading activity is muted right now.',
     unknown: 'Not enough data to assess how unusual current activity is.'
   };
   return {
@@ -236,8 +236,8 @@ export function shortVsLong(asset: AssetSnapshot, s: Signals): QuestionAnswer {
   const read: 'consistent' | 'diverging' | 'reversing' =
     alignment >= 0.66 ? 'consistent' : alignment <= -0.34 ? 'reversing' : 'diverging';
   const copy: Record<'consistent' | 'diverging' | 'reversing', string> = {
-    consistent: 'The 1h, 24h and 7d readings all point the same way — the short and long-term pictures agree.',
-    diverging: 'The 1h, 24h and 7d readings do not all agree — the short and long-term pictures are diverging.',
+    consistent: 'The 1h, 24h and 7d readings all point the same way: the short and long-term pictures agree.',
+    diverging: 'The 1h, 24h and 7d readings do not all agree: the short and long-term pictures are diverging.',
     reversing:
       'The short-term reading is running opposite to the longer-term trend, which looks like a possible reversal in progress.'
   };
@@ -311,7 +311,7 @@ export function vsBtc(asset: AssetSnapshot, context: MarketContext): QuestionAns
     tone: outperforming ? 'positive' : 'caution',
     summary: `${asset.symbol} is ${formatPercent(asset.percentChange24h)} over 24h vs BTC's ${formatPercent(
       btc.percentChange24h
-    )} — that's ${formatPercent(Math.abs(diff), { signed: false })} ${outperforming ? 'ahead of' : 'behind'} BTC over the same window.`,
+    )}. That's ${formatPercent(Math.abs(diff), { signed: false })} ${outperforming ? 'ahead of' : 'behind'} BTC over the same window.`,
     dataUsed: [dp(`${asset.symbol} 24h`, formatPercent(asset.percentChange24h)), dp('BTC 24h', formatPercent(btc.percentChange24h))]
   };
 }
@@ -381,7 +381,7 @@ export function discoverAnother(asset: AssetSnapshot, context: MarketContext): Q
     title: 'Show me another moving coin',
     tone: 'neutral',
     summary: next
-      ? `${next.symbol} is currently ${formatPercent(next.percentChange24h)} over 24h — one of the more active movers right now.`
+      ? `${next.symbol} is currently ${formatPercent(next.percentChange24h)} over 24h, one of the more active movers right now.`
       : 'No other movers are available right now.',
     dataUsed: next ? [dp(next.symbol, formatPercent(next.percentChange24h))] : []
   };

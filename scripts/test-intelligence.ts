@@ -167,7 +167,7 @@ function coin(overrides: Partial<AssetSnapshot> & { id: number; symbol: string }
   const pepe = rankSuggestions('pepe', dir);
   assert('ticker collision: best rank first', pepe[0]?.id === 4);
   assert('best-ranked collision submits ticker', pepe[0]?.query === 'PEPE');
-  assert('lower-ranked collision submits name', pepe.find((s) => s.id === 5)?.query === 'Pepe Classic');
+  assert('lower-ranked collision submits its id', pepe.find((s) => s.id === 5)?.query === 'cmc-5');
   assert('empty query → []', rankSuggestions('   ', dir).length === 0);
   assert('limit respected', rankSuggestions('o', dir, 2).length <= 2);
 }

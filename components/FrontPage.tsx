@@ -3,20 +3,23 @@
 import Link from 'next/link';
 import { forwardRef } from 'react';
 
+import { CoinLogo } from '@/components/CoinLogo';
 import { CommandSearch } from '@/components/CommandSearch';
-import { ArrowRightIcon } from '@/components/icons';
 import { MoveField } from '@/components/MoveField';
 import { useMarketContext, type MarketFeedsPayload } from '@/components/useMarketFeeds';
+import { useResilience } from '@/components/useReadings';
 import { changeColor, stagger } from '@/components/ui';
 import { formatPercent, formatPrice } from '@/lib/format';
+import { RESILIENCE_STUDY } from '@/lib/resilience-study';
 import { marketBreadth } from '@/lib/pulse';
+import type { RecentQuery } from '@/lib/recent';
 
 interface Props {
   input: string;
   onInput: (value: string) => void;
   onSubmit: (query: string) => void;
   loading: boolean;
-  recent: string[];
+  recent: RecentQuery[];
   onClearRecent: () => void;
   feeds: { status: 'loading' | 'ready' | 'error'; data: MarketFeedsPayload | null };
   onPick: (symbol: string) => void;
@@ -47,48 +50,36 @@ export const FrontPage = forwardRef<HTMLInputElement, Props>(function FrontPage(
 
   return (
     <>
-      <section aria-labelledby="hero-title" className="mx-auto max-w-shell px-5 pb-12 pt-12 sm:px-8 sm:pb-16 sm:pt-20">
-        <p className="over min-h-[16px]">
-          {line ? (
-            // One line at every width: the weekday only shows where it fits.
-            <>
-              <span className="hidden sm:inline">{line.weekday}, </span>
-              {line.date} · quotes as of {line.time}
-            </>
-          ) : (
-            'Market briefing'
-          )}
-        </p>
-        <h1 id="hero-title" className="display mt-6 max-w-[11ch] text-60 text-ink sm:text-88">
-          Why is this coin <em className="italic text-ink-2">moving?</em>
-        </h1>
-        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-8">
-          <p className="min-w-0 max-w-[44ch] text-18 text-ink-2 lg:col-span-5">
-            Search any coin or contract address. MOVING reads its price, volume and liquidity, says what the numbers show,
-            and lists what they cannot.
-          </p>
-          <div className="enter min-w-0 lg:col-span-7" style={stagger(0)}>
-            <CommandSearch
-              ref={inputRef}
-              value={input}
-              onChange={onInput}
-              onSubmit={onSubmit}
-              loading={loading}
-              recent={recent}
-              onClearRecent={onClearRecent}
-            />
+      <section aria-labelledby="hero-title" className="mx-auto max-w-shell px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-16">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+          <div className="min-w-0 lg:col-span-7">
+            <p className="over min-h-[16px]">
+              {line ? (
+                // One line at every width: the weekday only shows where it fits.
+                <>
+                  <span className="hidden sm:inline">{line.weekday}, </span>
+                  {line.date} · quotes as of {line.time}
+                </>
+              ) : (
+                'Market briefing'
+              )}
+            </p>
+            <h1 id="hero-title" className="display mt-5 max-w-[11ch] text-60 text-ink sm:text-88">
+              Why is this coin <em className="italic text-accent">moving?</em>
+            </h1>
+            <p className="mt-6 max-w-[48ch] text-18 text-ink-2">
+              Search any coin or contract address. MOVING reads its price, volume and liquidity, says what the numbers show, and lists what they
+              cannot.
+            </p>
+            <div className="enter mt-8 min-w-0" style={stagger(0)}>
+              <CommandSearch ref={inputRef} value={input} onChange={onInput} onSubmit={onSubmit} loading={loading} recent={recent} onClearRecent={onClearRecent} />
+            </div>
           </div>
+          <MostActive feeds={feeds} onPick={onPick} />
         </div>
       </section>
 
       <Pulse feeds={feeds} />
-
-      <div className="border-b border-line">
-        <Link href="/market" className="mx-auto flex min-h-[56px] max-w-shell items-center justify-between gap-4 px-5 text-14 text-ink-2 transition-colors duration-state hover:text-ink sm:px-8">
-          <span>See where the market leans: bias for large coins and who changed side this week</span>
-          <ArrowRightIcon className="h-4 w-4 shrink-0 text-accent" />
-        </Link>
-      </div>
 
       <section aria-labelledby="field-title" className="mx-auto max-w-shell px-5 py-12 sm:px-8 sm:py-16">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8">
@@ -114,7 +105,7 @@ export const FrontPage = forwardRef<HTMLInputElement, Props>(function FrontPage(
               )}
             </div>
           </div>
-          <MostActive feeds={feeds} onPick={onPick} />
+          <CalmAndWild onPick={onPick} />
         </div>
       </section>
     </>
@@ -182,44 +173,102 @@ function Pulse({ feeds }: { feeds: Props['feeds'] }) {
   );
 }
 
+const ACTIVE_ROWS = 6;
+
+/** The lead: what is busiest right now, one tap from its dossier. */
 function MostActive({ feeds, onPick }: { feeds: Props['feeds']; onPick: (symbol: string) => void }) {
   const list = feeds.data?.trending ?? null;
   return (
-    <aside aria-labelledby="active-title" className="min-w-0 lg:col-span-4">
-      <p className="over">Ranked by move plus turnover</p>
-      <h2 id="active-title" className="display mt-3 text-32 text-ink sm:text-44">
-        Most active
-      </h2>
+    <aside aria-labelledby="active-title" className="panel min-w-0 self-end p-5 sm:p-6 lg:col-span-5">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id="active-title" className="display text-32 text-ink">
+          Most active
+        </h2>
+        <span className="over">24h</span>
+      </div>
       {feeds.status === 'loading' ? (
-        <div className="mt-6 space-y-2" aria-label="Loading most active">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="skeleton h-12" />
+        <div className="mt-4 border-t border-line" aria-label="Loading most active">
+          {Array.from({ length: ACTIVE_ROWS }, (_, i) => (
+            <div key={i} className="flex h-[57px] items-center border-b border-line">
+              <div className="skeleton h-8 w-full" />
+            </div>
           ))}
         </div>
       ) : !list || list.length === 0 ? (
-        <p className="mt-6 text-14 text-ink-2">This list is unavailable right now.</p>
+        <p className="mt-4 text-14 text-ink-2">This list is unavailable right now.</p>
       ) : (
-        <ol className="mt-6 border-t border-line">
-          {list.slice(0, 8).map((coin, i) => (
+        <ol className="mt-4 border-t border-line">
+          {list.slice(0, ACTIVE_ROWS).map((coin) => (
             <li key={coin.id} className="border-b border-line">
               <button
                 type="button"
                 onClick={() => onPick(coin.symbol)}
-                className="row-action group grid min-h-[52px] w-full grid-cols-[28px_1fr_auto_auto] items-center gap-3 text-left sm:px-2"
-                aria-label={`${coin.symbol}, ${formatPercent(coin.percentChange24h)} in 24 hours. Open dossier.`}
+                className="row-action group flex h-14 w-full items-center gap-3 text-left"
+                aria-label={`${coin.name}, ${formatPercent(coin.percentChange24h)} in 24 hours. Open dossier.`}
               >
-                <span className="num text-13 text-ink-3">{String(i + 1).padStart(2, '0')}</span>
-                <span className="num truncate text-16 text-ink transition-colors duration-state group-hover:text-accent">{coin.symbol}</span>
+                <CoinLogo url={coin.logoUrl} symbol={coin.symbol} size={28} />
+                <span className="min-w-0 flex-1">
+                  <span className="num block truncate text-14 text-ink transition-colors duration-state group-hover:text-accent">{coin.symbol}</span>
+                  <span className="block truncate text-12 text-ink-3">{coin.name}</span>
+                </span>
                 <span className="num text-14 text-ink-2">{formatPrice(coin.price)}</span>
-                <span className={`num w-[72px] text-right text-14 ${changeColor(coin.percentChange24h)}`}>{formatPercent(coin.percentChange24h)}</span>
+                <span className={`num w-[76px] text-right text-14 ${changeColor(coin.percentChange24h)}`}>{formatPercent(coin.percentChange24h)}</span>
               </button>
             </li>
           ))}
         </ol>
       )}
+      <p className="mt-4 text-13 text-ink-3">Ranked by the size of the move plus volume as a share of market cap. Activity, not a pick.</p>
+    </aside>
+  );
+}
+
+/** The two ends of the resilience ranking, next to the day's scatter. */
+function CalmAndWild({ onPick }: { onPick: (symbol: string) => void }) {
+  const group = useResilience();
+  const coins = group.status === 'done' ? (group.board?.coins ?? null) : null;
+  const ends = coins ? { calm: coins.slice(0, 5), wild: coins.slice(-5).reverse() } : null;
+  return (
+    <aside aria-labelledby="calm-title" className="min-w-0 lg:col-span-4">
+      <p className="over">Resilience, {coins?.length ?? 30} most traded</p>
+      <h2 id="calm-title" className="display mt-3 text-32 text-ink sm:text-44">
+        Calm and wild
+      </h2>
+      {group.status === 'loading' ? (
+        <div key="loading" className="skeleton mt-6 h-[254px]" role="status" aria-label="Loading resilience" />
+      ) : ends ? (
+        <div key="loaded" className="mt-6 grid grid-cols-2 gap-6">
+          {(['calm', 'wild'] as const).map((side) => (
+            <div key={side}>
+              <h3 className="border-b border-line pb-2 text-14 font-medium text-ink">{side === 'calm' ? 'Calmest' : 'Wildest'}</h3>
+              <ol>
+                {ends[side].map((c) => (
+                  <li key={c.symbol} className="border-b border-line">
+                    <button
+                      type="button"
+                      onClick={() => onPick(c.symbol)}
+                      className="row-action group flex h-11 w-full items-center justify-between gap-2 text-left"
+                      aria-label={`${c.symbol}, a normal day is about ${(c.volatility * 100).toFixed(1)} percent. Open dossier.`}
+                    >
+                      <span className="num truncate text-14 text-ink group-hover:text-accent">{c.symbol}</span>
+                      <span className="num text-13 text-ink-2">±{(c.volatility * 100).toFixed(1)}%</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-6 text-14 text-ink-2">The ranking is unavailable right now.</p>
+      )}
       <p className="mt-4 text-13 text-ink-3">
-        Score is the absolute 24h move in points plus volume ÷ market cap × 100. A description of activity, not a pick.
+        The size of a normal day, from 30 days of closes. Since 2024 the calmest fifth beat the median coin in {RESILIENCE_STUDY.checkedOn.calmBeats}% of cases over the
+        next week, mostly by falling less.
       </p>
+      <Link href="/market" className="link mt-2 inline-flex min-h-[44px] items-center text-14">
+        See bias and resilience across the market
+      </Link>
     </aside>
   );
 }

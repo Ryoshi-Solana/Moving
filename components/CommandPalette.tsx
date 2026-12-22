@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { ArrowRightIcon, BookmarkIcon, CompareIcon, CopyLinkIcon, PrintIcon, SearchIcon, SectionIcon, MoonIcon, SunIcon } from '@/components/icons';
-import { investigate, palette, showFrontSection, useCurrentDossier, usePaletteOpen, useWatchlist, watchlist, theme } from '@/components/stores';
+import { investigate, palette, showFrontSection, useCurrentDossier, usePaletteOpen, useWatchlist, watchlist, theme, toast } from '@/components/stores';
 import { commandsFirst } from '@/lib/palette-order';
 import type { AssetSuggestion } from '@/types';
 
@@ -19,9 +19,10 @@ interface Command {
 
 const SECTIONS = [
   ['reading', 'Reading'],
-  ['bias', 'Bias'],
   ['figures', 'Key figures'],
   ['price', 'Price history'],
+  ['bias', 'Bias'],
+  ['resilience', 'Resilience'],
   ['evidence', 'Evidence'],
   ['readings', 'Signal readings'],
   ['sources', 'Sources'],
@@ -150,7 +151,11 @@ export function CommandPalette() {
           group: 'This dossier',
           label: 'Copy share link (with preview card)',
           icon: <CopyLinkIcon className="h-4 w-4" />,
-          run: () => void navigator.clipboard?.writeText(`${window.location.origin}/s/${encodeURIComponent(dossier.query)}`).catch(() => undefined)
+          run: () => {
+            const url = `${window.location.origin}/s/${encodeURIComponent(dossier.query)}`;
+            const copied = navigator.clipboard?.writeText(url) ?? Promise.reject(new Error('no clipboard'));
+            copied.then(() => toast('Link copied.')).catch(() => window.prompt('Copy this link', url));
+          }
         },
         { id: 'print', group: 'This dossier', label: 'Print or save as PDF', icon: <PrintIcon className="h-4 w-4" />, run: () => window.setTimeout(() => window.print(), 50) }
       );
@@ -160,7 +165,7 @@ export function CommandPalette() {
       { id: 'watchlist', group: 'Go to', label: 'Watchlist', hint: entries.length ? String(entries.length) : undefined, icon: <BookmarkIcon className="h-4 w-4" />, run: () => goToAnchor('watchlist') },
       { id: 'screens', group: 'Go to', label: 'Market screens', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => goToAnchor('screens') },
       { id: 'method', group: 'Go to', label: 'How a reading is built', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => goToAnchor('method') },
-      { id: 'market', group: 'Go to', label: 'Market bias', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => router.push('/market') },
+      { id: 'market', group: 'Go to', label: 'Market: bias and resilience', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => router.push('/market') },
       { id: 'compare-page', group: 'Go to', label: 'Compare coins', icon: <CompareIcon className="h-4 w-4" />, run: () => router.push('/compare') },
       { id: 'methodology', group: 'Go to', label: 'Methodology and track record', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => router.push('/methodology') },
       { id: 'theme-light', group: 'Appearance', label: 'Light theme', icon: <SunIcon className="h-4 w-4" />, run: () => theme.set('light') },
@@ -181,6 +186,12 @@ export function CommandPalette() {
   }, [suggestions, text, dossier, entries, openQuery, goToAnchor, router]);
 
   useEffect(() => setActive(0), [commands.length]);
+
+  // Arrow keys can move past the visible part of the list.
+  const activeId = open && commands[active] ? `${listId}-${commands[active].id}` : null;
+  useEffect(() => {
+    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
+  }, [activeId]);
 
   if (!open) return null;
 
@@ -228,7 +239,7 @@ export function CommandPalette() {
             role="combobox"
             aria-expanded="true"
             aria-controls={listId}
-            aria-activedescendant={commands[active] ? `${listId}-${commands[active].id}` : undefined}
+            aria-activedescendant={activeId ?? undefined}
             aria-label="Search coins or commands"
             value={text}
             onChange={(e) => setText(e.target.value)}

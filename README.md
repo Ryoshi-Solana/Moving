@@ -20,7 +20,7 @@ Get a free key at <https://pro.coinmarketcap.com/signup>. The free "Basic" plan
 is enough for everything here.
 
 ```bash
-npm test          # nine offline suites, no network, no API credits
+npm test          # thirteen offline suites, no network, no API credits
 npm run typecheck # tsc --noEmit
 npm run build     # production build
 ```
@@ -70,13 +70,13 @@ stay hidden while a valid specific destination is not configured.
 ```
 app/
   page.tsx                front page and dossier (one route)
-  market/                 bias for large coins, breadth, recent side changes
+  market/                 bias and resilience for large coins, recent side changes
   compare/                two to four coins side by side
   methodology/            the rules and their long-window record
   s/[q]/                  share links with a generated preview card
   globals.css             theme tokens (dark and light) and component styles
   api/                    analyze, context, discover, trending, suggest,
-                          history, signal, watch, card
+                          history, signal, resilience, watch, card
 components/               UI; stores.ts holds browser-only state
 services/                 upstream clients (server-only)
 analysis/                 deterministic driver engine for the dossier
@@ -94,6 +94,17 @@ three-year test across 12 coins, regenerated with
 `node --experimental-strip-types scripts/study-model.ts` (needs network). That
 test shows **no average edge over always calling the same direction**, and the
 site says so. Read the bias as a description of the trend, not a forecast.
+
+Resilience (`lib/resilience.ts`) ranks a coin's 30-day daily volatility against
+the 30 most traded Coinbase coins, rebuilt hourly by `services/resilience-board.ts`.
+Unlike the bias it held up on data it was not chosen on: since 2024 the calmest
+fifth beat the median coin over the next week in about 60% of cases, almost all
+of it from falling less in falling weeks. It is a relative statement, not a buy
+signal. `lib/resilience-study.ts` holds the record, regenerated with
+`node --experimental-strip-types scripts/study-resilience.ts` (needs network).
+
+Link previews use `public/share/`. Chat apps cache a preview image by address,
+so give a new design a new file name and update `SHARE_IMAGE` in `lib/site.ts`.
 
 The site has a dark and a light theme. It follows the system until the reader
 chooses; the choice is stored in `localStorage` only.

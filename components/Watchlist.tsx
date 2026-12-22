@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/Button';
 import { CloseIcon } from '@/components/icons';
-import { alerts as alertStore, useAlerts, useWatchlist, watchlist } from '@/components/stores';
+import { ALERT_NOTE, alerts as alertStore, useAlerts, useWatchlist, watchlist } from '@/components/stores';
 import { changeColor, TONE_RULE } from '@/components/ui';
 import { formatPercent, formatPrice } from '@/lib/format';
 import { describeChanges } from '@/lib/watchlist';
@@ -193,7 +193,7 @@ function AlertList() {
   return (
     <div className="mt-12" aria-labelledby="alerts-title" role="group">
       <h3 id="alerts-title" className="text-16 font-medium text-ink">Price alerts</h3>
-      <p className="mt-1 text-13 text-ink-3">Checked every minute while a MOVING tab is open in this browser. Close every tab and nothing is checked.</p>
+      <p className="mt-1 text-13 text-ink-3">{ALERT_NOTE}</p>
       <ul className="mt-4 divide-y divide-line border-y border-line">
         {[...waiting, ...done].map((a) => (
           <li key={a.id} className="flex items-center gap-2">

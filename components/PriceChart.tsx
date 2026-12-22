@@ -9,12 +9,13 @@ import { formatCompactUsd, formatPercent, formatPrice } from '@/lib/format';
 import { CHART } from '@/lib/chart-colors';
 import type { HistoryRange, HistoryResponse, HistorySource } from '@/types';
 
-const W = 760;
-const H = 300;
-const PRICE_H = 214;
-const PAD = { top: 12, right: 96, bottom: 24, left: 8 };
-/** Width of one monospace digit at the 11-unit axis size. */
-const AXIS_CHAR = 6.8;
+const PAD = { top: 12, bottom: 24, left: 2 };
+/** Height kept for the volume bars and the time axis. */
+const VOLUME_H = 84;
+/** Width of one monospace digit at the 12px axis size. */
+const AXIS_CHAR = 7.4;
+/** Shared by the chart, its skeleton and the empty states, so nothing jumps. */
+const CHART_BOX = 'h-[280px] w-full sm:h-[360px]';
 
 type State = { status: 'loading' } | { status: 'done'; data: HistoryResponse } | { status: 'error' };
 
@@ -39,17 +40,17 @@ export function PriceChart({
 }) {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [cursor, setCursor] = useState<number | null>(null);
-  const [k, setK] = useState(1);
+  const [{ w: W, h: H }, setSize] = useState({ w: 760, h: 360 });
   const svgRef = useRef<SVGSVGElement>(null);
   const hasChart = state.status === 'done' && state.data.status === 'verified';
 
-  // Axis text is in viewBox units; keep it legible when the chart is narrow.
+  // Drawn in CSS pixels, so axis text is 12px at every width.
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(([entry]) => {
-      const width = entry.contentRect.width;
-      if (width > 0) setK(Math.min(2, Math.max(1, W / width)));
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) setSize({ w: Math.round(width), h: Math.round(height) });
     });
     observer.observe(svg);
     return () => observer.disconnect();
@@ -75,13 +76,13 @@ export function PriceChart({
 
   const geometry = useMemo(() => {
     if (candles.length < 2 || !summary) return null;
+    const PRICE_H = H - VOLUME_H;
     const priceSpan = summary.high - summary.low || summary.high * 0.01 || 1;
     const lo = summary.low - priceSpan * 0.06;
     const hi = summary.high + priceSpan * 0.06;
     const ticks = [hi - (hi - lo) * 0.1, (hi + lo) / 2, lo + (hi - lo) * 0.1];
-    // Sub-cent prices are long, and narrow charts scale the text up: size the
-    // axis gutter to the longest label so no digit is cut off.
-    const padRight = Math.max(PAD.right, Math.ceil(Math.max(...ticks.map((t) => formatPrice(t).length)) * AXIS_CHAR * k) + 10);
+    // Sub-cent prices are long: size the axis gutter to the longest label.
+    const padRight = Math.ceil(Math.max(...ticks.map((t) => formatPrice(t).length)) * AXIS_CHAR) + 10;
     const innerW = W - PAD.left - padRight;
     // Position by time, not by index: young DEX pools only report intervals
     // that had trades, and gaps must stay visible as gaps.
@@ -96,7 +97,7 @@ export function PriceChart({
     const area = `${line}L${x(candles.length - 1).toFixed(1)},${PRICE_H}L${x(0).toFixed(1)},${PRICE_H}Z`;
     const barW = Math.min(14, Math.max(1, (innerW * (candles.length > 1 ? Math.min(...candles.slice(1).map((c, i) => c.t - candles[i].t)) : span)) / span - 1));
     return { x, y, line, area, maxVol, volTop, volH, ticks, barW, t0, span, innerW, right: W - padRight };
-  }, [candles, summary, k]);
+  }, [candles, summary, W, H]);
 
   const up = summary ? summary.last >= summary.first : true;
   const stroke = up ? CHART.pos : CHART.neg;
@@ -116,7 +117,7 @@ export function PriceChart({
     <div>
       <SectionHead
         id="price-title"
-        index="04"
+        index="02"
         title="Price history"
         aside={
           summary && data?.status === 'verified' ? (
@@ -126,7 +127,7 @@ export function PriceChart({
           ) : null
         }
       />
-      <div className="no-print mt-4 flex justify-end">
+      <div className="no-print mt-4 flex sm:justify-end">
         <Segmented label="Chart range" options={HISTORY_RANGES} value={range} onChange={onRange} disabled={!source} />
       </div>
 
@@ -134,20 +135,20 @@ export function PriceChart({
         {!source || refPrice === null ? (
           <Empty title="No verified history source for this asset">
             MOVING&apos;s current data plan has no historical candles, and no free venue could be matched to this asset. The
-            analysis below uses the reported interval changes instead.
+            reading uses the reported interval changes instead.
           </Empty>
         ) : state.status === 'loading' ? (
-          <div className="skeleton aspect-[760/300] w-full" aria-label="Loading price history" />
+          <div className={`skeleton ${CHART_BOX}`} aria-label="Loading price history" />
         ) : state.status === 'error' || !data ? (
-          <Empty title="Price history is unavailable right now">The analysis below does not depend on it.</Empty>
+          <Empty title="Price history is unavailable right now">The reading does not depend on it.</Empty>
         ) : data.status === 'mismatch' ? (
-          <Empty title="History withheld — the venue may list a different asset">
+          <Empty title="History withheld: the venue may list a different asset">
             {data.venue}&apos;s latest price differs from the {symbol} quote MOVING analysed by{' '}
             {data.priceGap !== null ? `${(data.priceGap * 100).toFixed(1)}%` : 'too much'}. Rather than risk drawing another
             asset&apos;s chart, none is shown.
           </Empty>
         ) : data.status === 'stale' ? (
-          <Empty title="History withheld — the venue's data is out of date">
+          <Empty title="History withheld: the venue's data is out of date">
             The newest candle from {data.venue} is too old to describe the current move.
           </Empty>
         ) : data.status !== 'verified' || !geometry ? (
@@ -160,7 +161,7 @@ export function PriceChart({
               <svg
                 ref={svgRef}
                 viewBox={`0 0 ${W} ${H}`}
-                className="h-auto w-full touch-pan-y rounded-[2px]"
+                className={`${CHART_BOX} touch-pan-y rounded-[2px]`}
                 role="img"
                 aria-label={`${symbol} price over ${range}. Use the left and right arrow keys to read each interval: from ${formatPrice(summary!.first)} to ${formatPrice(summary!.last)}, high ${formatPrice(summary!.high)}, low ${formatPrice(summary!.low)}.`}
                 tabIndex={0}
@@ -181,7 +182,7 @@ export function PriceChart({
                 {geometry.ticks.map((t) => (
                   <g key={t}>
                     <line x1={PAD.left} x2={geometry.right} y1={geometry.y(t)} y2={geometry.y(t)} stroke={CHART.grid} />
-                    <text x={geometry.right + 8} y={geometry.y(t) + 4} className="fill-ink-3 num" style={{ fontSize: 11 * k }}>
+                    <text x={geometry.right + 8} y={geometry.y(t) + 4} className="fill-ink-3 num" style={{ fontSize: 12 }}>
                       {formatPrice(t)}
                     </text>
                   </g>
@@ -208,10 +209,10 @@ export function PriceChart({
                     <circle cx={geometry.x(cursor)} cy={geometry.y(active.c)} r={4} fill={CHART.canvas} stroke={stroke} strokeWidth={2} />
                   </g>
                 ) : null}
-                <text x={PAD.left} y={H - 4} className="fill-ink-3 num" style={{ fontSize: 11 * k }}>
+                <text x={PAD.left} y={H - 4} className="fill-ink-3 num" style={{ fontSize: 12 }}>
                   {formatTime(candles[0].t, range)}
                 </text>
-                <text x={geometry.right} y={H - 4} textAnchor="end" className="fill-ink-3 num" style={{ fontSize: 11 * k }}>
+                <text x={geometry.right} y={H - 4} textAnchor="end" className="fill-ink-3 num" style={{ fontSize: 12 }}>
                   {formatTime(candles[candles.length - 1].t, range)}
                 </text>
               </svg>

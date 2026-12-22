@@ -1,20 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 
 import { BiasTimeline } from '@/components/BiasTimeline';
 import { ScoreBar } from '@/components/ScoreBar';
-import { alerts, requestNotifications, useAlerts } from '@/components/stores';
+import { ALERT_NOTE, alerts, requestNotifications, useAlerts } from '@/components/stores';
 import { SectionHead } from '@/components/ui';
+import type { SignalState } from '@/components/useReadings';
 import { formatPercent, formatPrice } from '@/lib/format';
-import { historyQuery } from '@/lib/history';
 import { describeBacktest } from '@/lib/signal';
 import { STUDY_VERDICT } from '@/lib/study-verdict';
 import { watchKeyFor } from '@/lib/watchlist';
-import type { AssetSnapshot, Backtest, Bias as BiasKind, HistorySource, SignalReading, SignalResponse } from '@/types';
-
-type State = { status: 'loading' } | { status: 'done'; data: SignalResponse } | { status: 'error' };
+import type { AssetSnapshot, Backtest, Bias as BiasKind, SignalReading, SignalResponse } from '@/types';
 
 const BIAS_TEXT: Record<BiasKind, string> = {
   bullish: 'text-pos',
@@ -37,34 +34,16 @@ const UNAVAILABLE: Record<string, string> = {
  * history. It is the model's lean, not a promise, and the test next to it says
  * how often that lean has held.
  */
-export function Bias({ asset, source }: { asset: AssetSnapshot; source: HistorySource | null }) {
-  const [state, setState] = useState<State>({ status: 'loading' });
-  const price = asset.price;
-
-  useEffect(() => {
-    if (!source || price === null) return;
-    const controller = new AbortController();
-    setState({ status: 'loading' });
-    const params = new URLSearchParams(historyQuery(source, '7D', price));
-    params.delete('range');
-    fetch(`/api/signal?${params.toString()}`, { signal: controller.signal })
-      .then((r) => (r.ok ? (r.json() as Promise<SignalResponse>) : Promise.reject(new Error(String(r.status)))))
-      .then((data) => setState({ status: 'done', data }))
-      .catch((err) => {
-        if (err?.name !== 'AbortError') setState({ status: 'error' });
-      });
-    return () => controller.abort();
-  }, [source, price]);
-
+export function Bias({ asset, state }: { asset: AssetSnapshot; state: SignalState }) {
   return (
     <div>
-      <SectionHead id="bias-title" index="02" title="Bias" aside="A model's lean from daily candles, tested on this coin's own history" />
+      <SectionHead id="bias-title" index="03" title="Bias" aside="A model's lean from daily candles, tested on this coin's own history" />
       <div className="pt-6">{body()}</div>
     </div>
   );
 
   function body() {
-    if (!source || price === null) {
+    if (state.status === 'none') {
       return <p className="max-w-prose text-16 text-ink-2">No verified venue history exists for this asset, so there is no bias. MOVING does not score what it cannot check.</p>;
     }
     if (state.status === 'loading') return <BiasSkeleton />;
@@ -113,8 +92,10 @@ function Loaded({ asset, data, reading }: { asset: AssetSnapshot; data: SignalRe
         </div>
       </div>
 
-      <Levels asset={asset} reading={reading} />
-      {data.timeline ? <BiasTimeline timeline={data.timeline} symbol={asset.symbol} /> : null}
+      <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-2">
+        <Levels asset={asset} reading={reading} />
+        {data.timeline ? <BiasTimeline timeline={data.timeline} symbol={asset.symbol} /> : null}
+      </div>
       {data.backtest ? <Test backtest={data.backtest} symbol={asset.symbol} /> : null}
 
       <p className="mt-8 max-w-prose text-13 text-ink-3">
@@ -158,32 +139,33 @@ function Levels({ asset, reading }: { asset: AssetSnapshot; reading: SignalReadi
     const existing = key ? list.find((a) => a.key === key && a.label === r.label && a.triggeredAt === null) : undefined;
     const distance = ((r.value - levels.price) / levels.price) * 100;
     return (
-      <li key={r.label} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[1fr_120px_72px_132px]">
-        <div className="min-w-0">
+      <li key={r.label} className="flex items-center gap-4 py-3">
+        <div className="min-w-0 flex-1">
           <p className="text-14 text-ink">{r.label}</p>
           <p className="text-13 text-ink-3">{r.note}</p>
         </div>
-        <p className="num text-right text-14 text-ink sm:order-2">{formatPrice(r.value)}</p>
-        <p className="num text-13 text-ink-3 sm:order-3 sm:text-right">
-          {formatPercent(distance)}
-          <span className="sm:sr-only"> from price</span>
+        <p className="num shrink-0 text-right text-14 text-ink">
+          {formatPrice(r.value)}
+          <span className="block text-13 text-ink-3">
+            {formatPercent(distance)}
+            <span className="sr-only"> from price</span>
+          </span>
         </p>
-        <div className="justify-self-end sm:order-4">
-          {key ? (
-            <button
-              type="button"
-              aria-pressed={existing !== undefined}
-              onClick={async () => {
-                if (existing) return alerts.remove(existing.id);
-                await requestNotifications();
-                alerts.add({ key, symbol: asset.symbol, name: asset.name }, r.value, levels.price, r.label);
-              }}
-              className="btn btn-outline btn-sm no-print"
-            >
-              {existing ? 'Alert set' : 'Alert me'}
-            </button>
-          ) : null}
-        </div>
+        {key ? (
+          <button
+            type="button"
+            aria-pressed={existing !== undefined}
+            aria-label={`${existing ? 'Remove the alert' : 'Alert me'} at ${formatPrice(r.value)}, ${r.label.toLowerCase()}`}
+            onClick={async () => {
+              if (existing) return alerts.remove(existing.id);
+              await requestNotifications();
+              alerts.add({ key, symbol: asset.symbol, name: asset.name }, r.value, levels.price, r.label);
+            }}
+            className="btn btn-outline btn-sm no-print w-[84px] shrink-0"
+          >
+            {existing ? 'Alert set' : 'Alert me'}
+          </button>
+        ) : null}
       </li>
     );
   };
@@ -193,13 +175,14 @@ function Levels({ asset, reading }: { asset: AssetSnapshot; reading: SignalReadi
       <h3 className="text-16 font-medium text-ink">Levels that matter</h3>
       <ul className="mt-4 divide-y divide-line border-y border-line">
         {above.map(row)}
-        <li className="grid grid-cols-[1fr_auto] items-center gap-4 bg-raised/60 px-0 py-3 sm:grid-cols-[1fr_120px_72px_132px]">
-          <p className="text-14 font-medium text-ink">Price now</p>
-          <p className="num text-right text-14 text-ink sm:order-2">{formatPrice(levels.price)}</p>
+        <li className="flex items-center gap-4 bg-raised/60 py-3">
+          <p className="flex-1 text-14 font-medium text-ink">Price now</p>
+          <p className="num text-right text-14 text-ink">{formatPrice(levels.price)}</p>
+          {key ? <span className="no-print w-[84px] shrink-0" aria-hidden="true" /> : null}
         </li>
         {below.map(row)}
       </ul>
-      <p className="mt-3 text-13 text-ink-3">Alerts are checked while a MOVING tab is open in this browser. Nothing is sent anywhere.</p>
+      <p className="mt-3 text-13 text-ink-3">{ALERT_NOTE}</p>
     </div>
   );
 }
@@ -284,7 +267,7 @@ function Test({ backtest, symbol }: { backtest: Backtest; symbol: string }) {
  */
 function BiasSkeleton() {
   return (
-    <div className="h-[2560px] sm:h-[1990px] lg:h-[1750px]" aria-label="Loading bias" role="status">
+    <div className="h-[2380px] sm:h-[1880px] lg:h-[1280px]" aria-label="Loading bias" role="status">
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
         <div className="lg:col-span-5">
           <div className="skeleton h-3 w-32" />

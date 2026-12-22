@@ -149,3 +149,32 @@ async function fetchGeckoDaily(network: string, pool: string): Promise<Candle[]>
   if (!response.ok) throw new Error(`GeckoTerminal HTTP ${response.status}`);
   return parseGeckoCandles(await response.json());
 }
+
+/* ------------------------------------------------------------------ *
+ * Coinbase trading volume (which coins are the most traded)
+ * ------------------------------------------------------------------ */
+
+const USD_PRODUCT = /^([A-Z0-9]{1,10})-USD$/;
+
+/** Every USD pair with its approximate 30-day dollar volume, most traded first. */
+export async function getCoinbaseDollarVolumes(): Promise<Array<{ symbol: string; dollarVolume: number }>> {
+  const response = await fetch('https://api.exchange.coinbase.com/products/stats', {
+    headers: { accept: 'application/json', 'user-agent': USER_AGENT },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    cache: 'no-store'
+  });
+  if (!response.ok) throw new Error(`Coinbase HTTP ${response.status}`);
+  return parseDollarVolumes(await response.json());
+}
+
+export function parseDollarVolumes(raw: unknown): Array<{ symbol: string; dollarVolume: number }> {
+  if (typeof raw !== 'object' || raw === null) return [];
+  const out: Array<{ symbol: string; dollarVolume: number }> = [];
+  type Stats = { stats_30day?: { volume?: unknown }; stats_24hour?: { last?: unknown } } | null;
+  for (const [product, value] of Object.entries(raw as Record<string, Stats>)) {
+    const symbol = USD_PRODUCT.exec(product)?.[1];
+    const dollarVolume = Number(value?.stats_30day?.volume) * Number(value?.stats_24hour?.last);
+    if (symbol && Number.isFinite(dollarVolume) && dollarVolume > 0) out.push({ symbol, dollarVolume });
+  }
+  return out.sort((a, b) => b.dollarVolume - a.dollarVolume);
+}

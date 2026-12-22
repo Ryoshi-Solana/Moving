@@ -6,7 +6,7 @@ export default function MarketLoading() {
     <>
       <Masthead />
       <main id="main" className="mx-auto min-h-[calc(100svh-64px)] max-w-shell px-5 py-12 sm:px-8 sm:py-16" aria-busy="true">
-        <p className="over">Market bias</p>
+        <p className="over">Market</p>
         <h1 className="display mt-4 text-44 text-ink sm:text-60">Where the market leans</h1>
         <p className="sr-only" role="status">
           Loading the market board

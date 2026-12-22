@@ -8,7 +8,7 @@ import { isExcludedAsset } from '@/lib/market-feeds';
 import { formatPercent } from '@/lib/format';
 import { Button } from '@/components/Button';
 import { Collapse } from '@/components/Collapse';
-import { AlertIcon, ArrowUpIcon, ChevronIcon, SpinnerIcon } from '@/components/icons';
+import { AlertIcon, ArrowUpIcon, ChevronIcon } from '@/components/icons';
 import { TONE_RULE, TONE_TEXT, changeColor } from '@/components/ui';
 import { investigate } from '@/components/stores';
 import { loadContext } from '@/components/useMarketFeeds';
@@ -34,8 +34,6 @@ interface AnsweredEntry {
   answer: QuestionAnswer;
 }
 
-const ANSWER_DELAY_MS = 550;
-
 /**
  * The guided investigation loop that follows the main diagnosis: contextual
  * follow-up cards, inline answers, and an optional "explore another coin"
@@ -53,7 +51,6 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
   const [context, setContext] = useState<ContextPayload>({ btc: null, global: null });
   const [movers, setMovers] = useState<AssetSnapshot[] | null>(null);
   const [answered, setAnswered] = useState<AnsweredEntry[]>([]);
-  const [pendingId, setPendingId] = useState<string | null>(null);
   const [errorId, setErrorId] = useState<string | null>(null);
   const [trailExpanded, setTrailExpanded] = useState(true);
 
@@ -91,27 +88,21 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
 
   const nextQuestions = useMemo(() => selectQuestions(engineContext, 3), [engineContext]);
 
+  /** Everything an answer needs is already in the page, so it appears at once. */
   function handleAsk(id: string) {
     setErrorId(null);
-    setPendingId(id);
-    // A short, deliberate pause — consistent with the main search's staged
-    // loading state — rather than an instant swap, even though answering
-    // itself needs no network round-trip.
-    window.setTimeout(() => {
-      try {
-        const definition = nextQuestions.find((q) => q.id === id);
-        const result = definition?.answer(engineContext) ?? null;
-        if (!result) {
-          setErrorId(id);
-        } else {
-          setAnswered((prev) => [...prev, { id, answer: result }]);
-        }
-      } catch {
-        setErrorId(id);
-      } finally {
-        setPendingId(null);
-      }
-    }, ANSWER_DELAY_MS);
+    let answer: QuestionAnswer | null = null;
+    try {
+      answer = nextQuestions.find((q) => q.id === id)?.answer(engineContext) ?? null;
+    } catch {
+      /* Reported below. */
+    }
+    if (answer) {
+      const result = answer;
+      setAnswered((prev) => [...prev, { id, answer: result }]);
+    } else {
+      setErrorId(id);
+    }
   }
 
   const hasHistory = answered.length > 0;
@@ -122,7 +113,7 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
         <div>
           <h2 id="follow-up" className="flex items-baseline gap-3">
             <span className="over">08</span>
-            <span className="text-18 font-medium text-ink">Keep investigating</span>
+            <span className="display text-32 text-ink">Keep investigating</span>
           </h2>
           <p className="mt-1 text-13 text-ink-3">Questions this data can answer. Each answer shows the numbers it used.</p>
         </div>
@@ -171,7 +162,7 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
         </div>
       ) : null}
 
-      {(trailExpanded || !hasHistory) && (nextQuestions.length > 0 || pendingId) ? (
+      {(trailExpanded || !hasHistory) && nextQuestions.length > 0 ? (
         <div className="mt-5">
           <p className="over">{hasHistory ? 'Next questions' : 'Start with one of these'}</p>
           <div className="mt-3 grid grid-cols-1 gap-px border-y border-line bg-line sm:grid-cols-3">
@@ -179,17 +170,11 @@ export function Investigation({ asset, analysis }: { asset: AssetSnapshot; analy
               <button
                 key={q.id}
                 type="button"
-                disabled={pendingId !== null}
                 onClick={() => handleAsk(q.id)}
-                aria-busy={pendingId === q.id}
-                className="row-action group flex min-h-[72px] items-center justify-between gap-3 bg-canvas py-4 text-left text-16 text-ink disabled:cursor-not-allowed disabled:opacity-60 sm:px-4 sm:first:pl-0"
+                className="row-action group flex min-h-[72px] items-center justify-between gap-3 bg-canvas py-4 text-left text-16 text-ink sm:px-4 sm:first:pl-0"
               >
                 <span>{q.label}</span>
-                {pendingId === q.id ? (
-                  <SpinnerIcon className="h-4 w-4 shrink-0 text-accent" />
-                ) : (
-                  <ChevronIcon className="h-4 w-4 shrink-0 -rotate-90 text-ink-3 transition-[color,transform] duration-state group-hover:translate-x-1 group-hover:text-accent" />
-                )}
+                <ChevronIcon className="h-4 w-4 shrink-0 -rotate-90 text-ink-3 transition-[color,transform] duration-state group-hover:translate-x-1 group-hover:text-accent" />
               </button>
             ))}
           </div>

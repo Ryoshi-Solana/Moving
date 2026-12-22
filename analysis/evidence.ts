@@ -70,13 +70,13 @@ function weighSignals(asset: AssetSnapshot, analysis: Analysis): Pick<EvidenceRe
     // the reading depends on what the engine concluded, not on direction.
     const activityReading = analysis.primary.key === 'rising-activity';
     supporting.push(`Price is within the ±${THRESHOLDS.move.noise}% noise band (${price}), so there is no large directional move.`);
-    if (volumeUp && activityReading) supporting.push(`Volume is up ${volume} with price flat — the build-up in activity this reading describes.`);
-    else if (volumeUp) opposing.push(`Volume is up ${volume} even though price is flat — activity is building without a direction yet.`);
+    if (volumeUp && activityReading) supporting.push(`Volume is up ${volume} with price flat: the build-up in activity this reading describes.`);
+    else if (volumeUp) opposing.push(`Volume is up ${volume} even though price is flat: activity is building without a direction yet.`);
     else if (activityReading && volumeDown) opposing.push(`Volume changed ${volume}, which does not show a build-up in activity.`);
   } else {
     const side = s.direction === 'up' ? 'rise' : 'decline';
     if (volumeUp) supporting.push(`Volume rose ${volume} alongside the ${price} ${side}, so more trading backs the move.`);
-    else if (volumeDown) opposing.push(`Volume changed ${volume} — the ${side} is not backed by expanding activity.`);
+    else if (volumeDown) opposing.push(`Volume changed ${volume}: the ${side} is not backed by expanding activity.`);
 
     if (s.trendAlignment >= 0.6) supporting.push('The 1h, 24h and 7d changes all point the same way.');
     else if (s.trendAlignment <= -0.3) opposing.push('The 1h, 24h and 7d changes disagree on direction.');
@@ -87,11 +87,11 @@ function weighSignals(asset: AssetSnapshot, analysis: Analysis): Pick<EvidenceRe
   if (s.turnoverLevel === 'elevated' || s.turnoverLevel === 'extreme') {
     supporting.push(`Turnover of ${formatRatio(s.turnover)} of market cap shows the asset is actively traded for its size.`);
   } else if (s.turnoverLevel === 'dormant') {
-    opposing.push(`Turnover is only ${formatRatio(s.turnover)} of market cap — little of the supply is changing hands.`);
+    opposing.push(`Turnover is only ${formatRatio(s.turnover)} of market cap: little of the supply is changing hands.`);
   }
 
   if (s.liquidityBreadth === 'deep') supporting.push(`It trades on ${asset.numMarketPairs?.toLocaleString('en-US')} market pairs, so one venue is unlikely to dominate the quote.`);
-  if (s.liquidityBreadth === 'thin') opposing.push(`Only ${asset.numMarketPairs} market pairs — a few venues can move the quote.`);
+  if (s.liquidityBreadth === 'thin') opposing.push(`Only ${asset.numMarketPairs} market pairs, so a few venues can move the quote.`);
 
   const dex = asset.dex;
   if (dex?.txns.h24) {
@@ -106,7 +106,7 @@ function weighSignals(asset: AssetSnapshot, analysis: Analysis): Pick<EvidenceRe
   }
   if (dex && dex.liquidityUsd !== null && asset.volume24h !== null && dex.liquidityUsd > 0) {
     const ratio = asset.volume24h / dex.liquidityUsd;
-    if (ratio >= 10) opposing.push(`24h volume is ${ratio.toFixed(0)}× the pool's liquidity — a shallow pool relative to the flow through it.`);
+    if (ratio >= 10) opposing.push(`24h volume is ${ratio.toFixed(0)}× the pool's liquidity: a shallow pool relative to the flow through it.`);
   }
 
   if (analysis.missing.length > 0) {
@@ -125,7 +125,7 @@ const INVALIDATION: Record<string, string> = {
   'broad-participation': 'Turnover dropping back to normal levels would mean the unusual participation has faded.',
   'thin-liquidity-momentum': 'Volume catching up with price would turn this into a confirmed move; price giving back the gain on low volume would confirm the thin-liquidity reading.',
   'selling-pressure': 'Volume drying up while price stabilises would suggest the selling has been absorbed.',
-  'fading-interest': 'A pickup in volume — in either direction — would mean demand is no longer simply stepping back.',
+  'fading-interest': 'A pickup in volume, in either direction, would mean demand is no longer simply stepping back.',
   'speculative-activity': 'Turnover normalising would mean the short-horizon flow has left; until then, direction can flip quickly.',
   'rising-activity': 'Volume reverting without any price follow-through would mean the activity was noise rather than a build-up.',
   'range-consolidation': 'A move beyond the noise band on expanding volume would end the quiet reading.',
@@ -136,10 +136,10 @@ const INVALIDATION: Record<string, string> = {
 function watchList(asset: AssetSnapshot, analysis: Analysis): string[] {
   const s = analysis.signals;
   const list: string[] = [];
-  if (asset.volumeChange24h !== null) list.push('24h volume change — does participation keep up with price?');
-  else list.push('24h volume — the provider did not report its change, so compare it against a later check.');
-  if (asset.percentChange1h !== null) list.push('The 1h change against the 24h direction — the earliest sign of a turn.');
-  if (s.turnover !== null) list.push('Volume / market cap — whether trading stays unusually heavy for the asset’s size.');
+  if (asset.volumeChange24h !== null) list.push('24h volume change: does participation keep up with price?');
+  else list.push('24h volume: the provider did not report its change, so compare it against a later check.');
+  if (asset.percentChange1h !== null) list.push('The 1h change against the 24h direction: the earliest sign of a turn.');
+  if (s.turnover !== null) list.push('Volume / market cap: whether trading stays unusually heavy for the asset’s size.');
   if (asset.dex) list.push('Pool liquidity and buy/sell counts on the DexScreener pair page.');
   return list.slice(0, 4);
 }
@@ -151,6 +151,6 @@ function outsideData(asset: AssetSnapshot): string[] {
     'Individual wallet flows, including large holders',
     'Token unlocks and supply schedules'
   ];
-  if (asset.dataSource === 'DexScreener') list.push('Activity in other pools for this token — figures describe one pool');
+  if (asset.dataSource === 'DexScreener') list.push('Activity in other pools for this token: figures describe one pool');
   return list;
 }
