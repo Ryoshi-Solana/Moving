@@ -11,51 +11,52 @@
   --masthead-h: 64px;
   --shadow-rgb: 0 0 0;
 
-  /* Dark theme (default). Channels, so Tailwind can apply opacity. */
+  /* Three tones: navy, ice blue (accent, up), coral (down). Text is a pale navy.
+     Dark theme (default). Channels, so Tailwind can apply opacity. */
   color-scheme: dark;
-  --c-canvas: 10 10 18;
-  --c-surface: 17 17 28;
-  --c-raised: 25 25 39;
-  --c-overlay: 34 34 52;
-  --c-ink: 243 242 248;
-  --c-ink-2: 185 184 203;
-  --c-ink-3: 147 146 168;
-  --c-accent: 108 182 255;
-  --c-accent-hover: 141 200 255;
-  --c-accent-ink: 7 22 43;
-  --c-pos: 69 214 143;
-  --c-neg: 242 112 122;
-  --c-caution: 233 180 76;
-  --c-series-3: 255 128 191;
-  --c-series-4: 181 156 255;
+  --c-canvas: 7 14 28;
+  --c-surface: 13 23 42;
+  --c-raised: 20 33 57;
+  --c-overlay: 29 45 75;
+  --c-ink: 238 244 252;
+  --c-ink-2: 178 192 214;
+  --c-ink-3: 142 158 184;
+  --c-accent: 124 192 255;
+  --c-accent-hover: 158 209 255;
+  --c-accent-ink: 7 20 40;
+  --c-pos: 124 192 255;
+  --c-neg: 255 138 115;
+  --c-caution: 238 244 252;
+  --c-series-3: 255 138 115;
+  --c-series-4: 142 158 184;
   /* Hairlines and washes are the foreground colour at low alpha. */
   --c-fg: 255 255 255;
   --c-scrim: 0 0 0;
 }
 
-/* Light theme. Every text token is at least 4.9:1 on every surface. */
+/* Light theme. Every text token is at least 4.5:1 on every surface. */
 html[data-theme='light'] {
   color-scheme: light;
   --shadow-rgb: 40 50 80;
   --shadow-a: 0.18;
   --shadow-a-strong: 0.32;
-  --c-canvas: 245 246 250;
+  --c-canvas: 243 247 252;
   --c-surface: 255 255 255;
   --c-raised: 255 255 255;
-  --c-overlay: 233 236 244;
-  --c-ink: 20 22 31;
-  --c-ink-2: 67 70 90;
-  --c-ink-3: 91 95 118;
-  --c-accent: 10 92 184;
-  --c-accent-hover: 8 74 150;
+  --c-overlay: 228 236 247;
+  --c-ink: 12 24 46;
+  --c-ink-2: 58 74 103;
+  --c-ink-3: 82 97 125;
+  --c-accent: 10 88 176;
+  --c-accent-hover: 8 70 142;
   --c-accent-ink: 255 255 255;
-  --c-pos: 11 112 64;
-  --c-neg: 190 46 60;
-  --c-caution: 133 85 0;
-  --c-series-3: 168 30 110;
-  --c-series-4: 108 66 193;
-  --c-fg: 20 22 31;
-  --c-scrim: 20 24 40;
+  --c-pos: 10 88 176;
+  --c-neg: 180 54 28;
+  --c-caution: 12 24 46;
+  --c-series-3: 180 54 28;
+  --c-series-4: 82 97 125;
+  --c-fg: 12 24 46;
+  --c-scrim: 12 24 46;
 }
 
 @layer base {
@@ -590,11 +591,11 @@ html[data-theme='light'] {
   html[data-theme] {
     --c-ink: 17 17 17;
     --c-fg: 17 17 17;
-    --c-accent: 10 92 184;
-    --c-pos: 10 107 58;
-    --c-neg: 163 20 31;
-    --c-series-3: 168 30 110;
-    --c-series-4: 108 66 193;
+    --c-accent: 10 88 176;
+    --c-pos: 10 88 176;
+    --c-neg: 163 44 20;
+    --c-series-3: 163 44 20;
+    --c-series-4: 90 90 90;
   }
 
   html,

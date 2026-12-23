@@ -43,28 +43,28 @@ If a piece of text is a claim, it is editorial. If it is a measurement, it is te
 
 ## Colour
 
-Colour carries meaning, nothing else. The one brand hue is ice blue. There are two themes, dark (default)
+Colour carries meaning, nothing else. Three tones: navy, ice blue and coral. Ice blue is the brand hue, interactive elements and up; coral is down. There are two themes, dark (default)
 and light, sharing one set of tokens defined as RGB channels in `app/globals.css`. The page follows the
 system until the reader chooses; the theme is applied before first paint.
 
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |
-| canvas | `#0A0A12` | `#F5F6FA` | page |
-| surface | `#11111C` | `#FFFFFF` | panels |
-| raised | `#191927` | `#FFFFFF` | popovers, hover |
-| overlay | `#222234` | `#E9ECF4` | pressed, selected |
+| canvas | `#070E1C` | `#F3F7FC` | page |
+| surface | `#0D172A` | `#FFFFFF` | panels |
+| raised | `#142139` | `#FFFFFF` | popovers, hover |
+| overlay | `#1D2D4B` | `#E4ECF7` | pressed, selected |
 | line / line-strong | white 7% / 12% | ink 7% / 12% | 1px hairlines |
-| ink | `#F3F2F8` | `#14161F` | text |
-| ink-2 | `#B9B8CB` | `#43465A` | secondary text |
-| ink-3 | `#9392A8` | `#5B5F76` | quiet text |
-| accent | `#6CB6FF` | `#0A5CB8` | interactive only: links, focus, selected, primary action |
-| positive | `#45D68F` | `#0B7040` | up, supports the reading |
-| negative | `#F2707A` | `#BE2E3C` | down, cuts against it |
-| caution | `#E9B44C` | `#855500` | partial data, delayed quotes, withheld history |
-| series 3 / 4 | `#FF80BF` / `#B59CFF` | `#A81E6E` / `#6C42C1` | third and fourth lines in a comparison; identity only |
+| ink | `#EEF4FC` | `#0C182E` | text |
+| ink-2 | `#B2C0D6` | `#3A4A67` | secondary text |
+| ink-3 | `#8E9EB8` | `#52617D` | quiet text |
+| accent | `#7CC0FF` | `#0A58B0` | links, focus, selected, primary action |
+| positive | `#7CC0FF` | `#0A58B0` | same as accent: up, supports the reading |
+| negative | `#FF8A73` | `#B4361C` | down, cuts against it |
+| caution | `#EEF4FC` | `#0C182E` | partial data, delayed quotes, withheld history |
+| series 3 / 4 | `#FF8A73` / `#8E9EB8` | `#B4361C` / `#52617D` | third and fourth lines in a comparison; the fourth is dashed |
 
-Contrast was computed for every text token on every surface in both themes (lowest 4.9:1, the light
-negative on overlay). Charts read the same variables (`lib/chart-colors.ts`).
+Contrast was computed for every text token on every surface in both themes (lowest 5.06:1, quiet
+text and negative on overlay). Charts read the same variables (`lib/chart-colors.ts`).
 
 ## Layout
 

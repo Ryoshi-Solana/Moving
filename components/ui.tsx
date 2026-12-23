@@ -1,8 +1,8 @@
 import type { DriverTone } from '@/types';
 
 /**
- * Tone mapping. Only three colours ever carry meaning: positive, caution,
- * negative. A neutral reading is plain ink with a grey rule, not a fourth hue.
+ * Tone mapping. Ice blue is positive, coral is negative. Caution is told by its
+ * words and a full-strength rule; a neutral reading has a grey rule.
  */
 export const TONE_TEXT: Record<DriverTone, string> = {
   positive: 'text-pos',
