@@ -327,6 +327,8 @@ export function explain(input: WhyInput): WhyReport {
   }
   if (input.headlines && isDistinct && near.length === 0) checked.push('no headline naming it from The Daily Hodl or the SEC');
 
+  if (!market) checked.push('the rest of the market, which could not be read just now');
+
   /* 6. Leverage or spot. */
   const own = byMarket || !isDistinct ? [] : futuresFindings(symbol, input.premium, input.openInterest, start, end, direction, false);
   const behind = shared && isDistinct ? futuresFindings('BTC', input.btcPremium, input.btcOpenInterest, start, end, direction, symbol !== 'BTC') : [];
@@ -374,7 +376,7 @@ export function explain(input: WhyInput): WhyReport {
     headline = `Part market, part ${symbol}`;
   } else {
     cause = 'own';
-    short = `${symbol} alone`;
+    short = how === null ? 'Not clear yet' : `${symbol} alone`;
     headline = isDistinct
       ? `${symbol} ${verb(direction, 'jumped', 'dropped')}${how === null ? '' : ' on its own'} at ${clock(start)} UTC`
       : `${symbol} ${verb(direction, 'climbed', 'slid')}${how === null ? '' : ' on its own'}, with no single trigger`;
@@ -383,7 +385,7 @@ export function explain(input: WhyInput): WhyReport {
   const turned = Math.sign(dayPct) !== direction && Math.abs(dayPct) >= QUIET_PCT;
   const vol = volume !== null && volume >= 1.5 ? `, on ${volume.toFixed(1)}× the volume of the rest of the day` : '';
   const since = isRunning ? ' It is still going.' : kept < 0 ? ' All of it has since been undone.' : kept < 0.7 ? ` It has since given back ${Math.round((1 - kept) * 100)}% of it.` : '';
-  const unexplained = cause === 'own' && !findings.some((f) => f.grade === 'timing' || f.id === 'leverage' || f.id === 'spot');
+  const unexplained = cause === 'own' && how !== null && !findings.some((f) => f.grade === 'timing' || f.id === 'leverage' || f.id === 'spot');
   const burstEnd = Math.min(input.now, series.t0 + burst.to * STEP);
   const span = `${clock(series.t0 + burst.from * STEP)} to ${clock(burstEnd)} UTC`;
   const summary =

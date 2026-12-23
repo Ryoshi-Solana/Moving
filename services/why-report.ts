@@ -1,7 +1,5 @@
 import 'server-only';
 
-import { unstable_cache } from 'next/cache';
-
 import { STEP, toSeries, type Series } from '@/lib/burst';
 import { cached } from '@/lib/cache';
 import { parseFeed, relevant } from '@/lib/feed';
@@ -12,6 +10,7 @@ import { RELEASES } from '@/lib/us-releases';
 import { explain, type Headline, type OpenInterest, type PoolTrade, type PremiumHour } from '@/lib/why';
 import { getCoinbaseDayChanges, getDailyCandles } from '@/services/price-history';
 import { getResilienceBoard } from '@/services/resilience-board';
+import { sharedCache } from '@/services/shared-cache';
 import type { HistorySource, MarketLink, WhyResponse } from '@/types';
 
 /**
@@ -24,6 +23,8 @@ import type { HistorySource, MarketLink, WhyResponse } from '@/types';
 const TIMEOUT_MS = 5_000;
 const USER_AGENT = 'MOVING/1.0 (+https://www.whymoving.fun)';
 const REPORT_SECONDS = 120;
+/** Market prices older than this would sit on the wrong minutes. */
+const SHARED_MAX_AGE = 240;
 const HOUR = 3600;
 /** Hours of futures history a premium is ranked against. */
 const PREMIUM_DAYS = 14;
@@ -92,7 +93,9 @@ interface Basket {
   closes: Array<{ symbol: string; close: number[] }>;
 }
 
-const basket = unstable_cache(
+const basket = sharedCache(
+  'why-basket-v2',
+  REPORT_SECONDS, SHARED_MAX_AGE,
   async (): Promise<Basket> => {
     const all = await Promise.all(BASKET.map(async (symbol) => ({ symbol, series: await optional(`candles ${symbol}`, () => coinbaseSeries(`${symbol}-USD`)) })));
     // A coin whose newest bar lags would sit on shifted bars, so only the common grid is kept.
@@ -101,9 +104,7 @@ const basket = unstable_cache(
     const closes = all.flatMap((c) => (c.series?.t0 === t0 ? [{ symbol: c.symbol, close: c.series.close }] : []));
     if (closes.length < BASKET_MIN) throw new Error(`Only ${closes.length} market series`);
     return { t0, closes };
-  },
-  ['why-basket-v1'],
-  { revalidate: REPORT_SECONDS }
+  }
 );
 
 /** Median 5-minute return of the other large coins, moved onto the coin's own bars. */
@@ -112,8 +113,8 @@ function marketFor(data: Basket, series: Series, symbol: string): number[] | nul
   if (others.length < BASKET_MIN - 1) return null;
   const shift = Math.round((series.t0 - data.t0) / STEP);
   const bars = data.closes[0].close.length;
-  // More than half an hour apart means one of the two is out of date.
-  if (Math.abs(shift) > 6) return null;
+  // An older market would read as flat in the newest minutes. A quiet pool may lag it a little longer.
+  if (shift > 2 || shift < -6) throw new Error(`Market is ${shift} bars away from the coin`);
   return series.close.map((_, i) => {
     const j = i + shift;
     if (i === 0 || j < 1 || j >= bars) return 0;
@@ -133,16 +134,16 @@ async function hyperliquid(body: object): Promise<unknown> {
   return (await request('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
 }
 
-const perps = unstable_cache(
+const perps = sharedCache(
+  'why-perps-v2',
+  REPORT_SECONDS, SHARED_MAX_AGE,
   async (): Promise<Perp[]> => {
     const [meta, contexts] = (await hyperliquid({ type: 'metaAndAssetCtxs' })) as [{ universe: Array<{ name: string; isDelisted?: boolean }> }, Array<{ oraclePx?: string; premium?: string | null }>];
     return meta.universe.flatMap((u, i) => {
       const price = Number(contexts[i]?.oraclePx);
       return u.isDelisted || !(price > 0) ? [] : [{ name: u.name, price, premium: Number(contexts[i]?.premium ?? 0) }];
     });
-  },
-  ['why-perps-v1'],
-  { revalidate: REPORT_SECONDS }
+  }
 );
 
 /** Hourly gap between the perpetual and spot, checked to be the same coin. */
@@ -187,14 +188,14 @@ const FEEDS = [
   { source: 'the SEC', url: 'https://www.sec.gov/news/pressreleases.rss', host: 'www.sec.gov' }
 ];
 
-const headlines = unstable_cache(
+const headlines = sharedCache(
+  'why-headlines-v2',
+  900, 1800,
   async (): Promise<Headline[]> => {
     const lists = await Promise.all(FEEDS.map((f) => optional(f.source, async () => parseFeed(await (await request(f.url)).text(), f.source, f.host))));
     if (lists.every((l) => l === null)) throw new Error('No feed answered');
     return lists.flatMap((l) => l ?? []);
-  },
-  ['why-headlines-v1'],
-  { revalidate: 900 }
+  }
 );
 
 /* ---------------------------- DEX pools ---------------------------- */
