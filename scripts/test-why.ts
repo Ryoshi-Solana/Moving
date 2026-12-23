@@ -110,6 +110,9 @@ assert('chart ends on the day change', near(alone.line[alone.line.length - 1], a
 const early = explain(input({ now: T0 + 289 * STEP - 120, series: seriesOf(add(noise(0.0005), 283, 289, 0.09)) }));
 assert('no time shown lies in the future', early.asOf === T0 + 289 * STEP - 120 && early.move !== null && early.move.end <= early.asOf && early.move.isRunning, early.move);
 
+const blind = explain(input({ series: seriesOf(add(noise(0.0005), 100, 106, 0.09)), market: null }));
+assert('without the market it never claims the coin moved alone', !/alone|on its own/.test(blind.short + blind.headline) && !blind.summary.includes('None of the checks') && blind.checked.some((c) => c.includes('could not be read')), [blind.short, blind.headline]);
+
 /* text and lists */
 assert('durations', duration(300) === '5 min' && duration(3600) === '1h' && duration(8400) === '2h 20m');
 assert('peers leave the coin out', peersOf('zec')?.peers.includes('ZEC') === false && peersOf('BTC') === null);
