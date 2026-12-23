@@ -1,3 +1,4 @@
+import { ChevronIcon } from '@/components/icons';
 import type { DriverTone } from '@/types';
 
 /**
@@ -32,26 +33,34 @@ export function stagger(i: number): React.CSSProperties {
   return { '--i': i } as React.CSSProperties;
 }
 
-/** Section heading used across the dossier: overline plus title on one hairline. */
-export function SectionHead({
-  id,
-  index,
-  title,
-  aside
-}: {
-  id: string;
-  index?: string;
-  title: string;
-  aside?: React.ReactNode;
-}) {
+/** The heading of a tile, with an optional line under it and a control beside it. */
+export function TileHead({ id, title, note, aside }: { id: string; title: string; note?: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line pb-4">
-      <h2 id={id} className="flex items-baseline gap-3">
-        {index ? <span className="over">{index}</span> : null}
-        <span className="display text-32 text-ink">{title}</span>
-      </h2>
-      {aside ? <div className="text-13 text-ink-3">{aside}</div> : null}
+    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0">
+        <h2 id={id} className="text-24 font-bold tracking-[-0.03em] text-ink">
+          {title}
+        </h2>
+        {note ? <p className="mt-1.5 text-14 text-ink-3">{note}</p> : null}
+      </div>
+      {aside}
     </div>
+  );
+}
+
+/** Detail that is there for whoever wants it. Opens itself for print. */
+export function More({ id, title, note, children }: { id?: string; title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <details id={id} data-more className="group scroll-mt-32 rounded-[20px] bg-raised/60">
+      <summary className="row-action flex min-h-[56px] cursor-pointer list-none items-center gap-4 rounded-[20px] px-5 py-3 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block text-16 font-semibold text-ink">{title}</span>
+          {note ? <span className="block text-14 text-ink-3">{note}</span> : null}
+        </span>
+        <ChevronIcon className="h-5 w-5 shrink-0 text-ink-3 transition-transform duration-state group-open:rotate-180" />
+      </summary>
+      <div className="px-5 pb-6 pt-2">{children}</div>
+    </details>
   );
 }
 
@@ -71,13 +80,13 @@ export function Figure({
 }) {
   const missing = value === '—';
   return (
-    <div className={`flex min-w-0 flex-col gap-2 px-3 py-4 first:pl-0 sm:px-5 sm:py-5 ${className}`}>
+    <div className={`flex min-w-0 flex-col gap-1 rounded-[20px] bg-raised/60 p-4 sm:p-5 ${className}`}>
       <dt className="over">{label}</dt>
       <dd className="min-w-0">
         {missing ? (
           <span className="text-14 text-ink-3">{NOT_REPORTED}</span>
         ) : (
-          <span className="num block truncate text-18 text-ink sm:text-24">{value}</span>
+          <span className="num block truncate text-24 font-semibold text-ink">{value}</span>
         )}
         <span className={`num mt-1 block truncate text-13 ${sub ? subClass : 'text-transparent'}`}>{sub ?? ' '}</span>
       </dd>

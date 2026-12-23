@@ -9,7 +9,6 @@ import { Dossier } from '@/components/Dossier';
 import { FrontPage } from '@/components/FrontPage';
 import { ArrowRightIcon } from '@/components/icons';
 import { Investigation } from '@/components/Investigation';
-import { Screens } from '@/components/Screens';
 import { AnalyzingState, ErrorNotice } from '@/components/States';
 import { setCurrentDossier } from '@/components/stores';
 import { useMarketFeeds } from '@/components/useMarketFeeds';
@@ -207,40 +206,21 @@ export function Workspace() {
           onPick={pick}
         />
         <Watchlist onPick={pick} />
-        <section id="screens" aria-labelledby="screens-title" className="border-t border-line">
-          <div className="mx-auto max-w-shell px-5 py-12 sm:px-8 sm:py-16">
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
-              <div className="lg:col-span-6">
-                <p className="over">Screens over the top 100</p>
-                <h2 id="screens-title" className="display mt-3 text-32 text-ink sm:text-44">
-                  Worth a closer look
-                </h2>
-              </div>
-              <p className="max-w-[52ch] self-end text-16 text-ink-2 lg:col-span-6 lg:col-start-7">
-                Four fixed rules over today&apos;s top 100 by market cap. Each one states its rule, and each row says, with a
-                number, why it qualified.
-              </p>
-            </div>
-            <div className="mt-10">
-              <Screens boards={feeds.data?.boards ?? null} status={feeds.status} onPick={pick} />
-            </div>
-          </div>
-        </section>
         <Method />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-shell px-5 sm:px-8">
-      <div className="no-print flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:gap-6">
+    <div className="mx-auto max-w-shell px-4 sm:px-8">
+      <div className="no-print flex flex-col gap-2 pt-4 sm:flex-row sm:items-center sm:gap-6">
         <button
           type="button"
           onClick={() => show('', 'push')}
-          className="group inline-flex min-h-[44px] shrink-0 items-center gap-2 self-start text-14 text-ink-2 transition-colors duration-state hover:text-ink sm:self-auto"
+          className="group inline-flex min-h-[44px] shrink-0 items-center gap-2 self-start text-14 font-medium text-ink-2 transition-colors duration-state hover:text-ink sm:self-auto"
         >
           <ArrowRightIcon className="h-4 w-4 rotate-180 transition-transform duration-state group-hover:-translate-x-1" />
-          Front page
+          Home
         </button>
         <div className="min-w-0 flex-1 sm:max-w-[560px]">
           <CommandSearch
@@ -258,7 +238,7 @@ export function Workspace() {
 
       {status === 'loading' ? <AnalyzingState query={query} /> : null}
       {status === 'error' && error ? (
-        <div className="pb-16">
+        <div>
           <ErrorNotice error={error} onRetry={() => show(query, 'none', range)} />
         </div>
       ) : null}

@@ -7,6 +7,7 @@ import { MarketBoard } from '@/components/MarketBoard';
 import { Masthead } from '@/components/Masthead';
 import { OwnMoverList } from '@/components/OwnMovers';
 import { ResilienceRanking } from '@/components/ResilienceRanking';
+import { TileHead } from '@/components/ui';
 import { ownMovers } from '@/lib/market-link';
 import { pageMeta } from '@/lib/site';
 import { STUDY_VERDICT } from '@/lib/study-verdict';
@@ -17,11 +18,9 @@ import { getResilienceBoard } from '@/services/resilience-board';
 async function OwnToday() {
   const board = await getResilienceBoard();
   return (
-    <section id="own" className="mt-16 border-t border-line pt-12" aria-labelledby="own-title">
-      <h2 id="own-title" className="display text-32 text-ink sm:text-44">
-        Moving on their own today
-      </h2>
-      <p className="mt-4 max-w-prose text-16 text-ink-2">
+    <section id="own" className="tile" aria-labelledby="own-title">
+      <TileHead id="own-title" title="Moving on their own today" />
+      <p className="mt-2 max-w-prose text-16 text-ink-2">
         What is left of each coin&apos;s day after taking out how it usually follows the market, set against its normal day.{' '}
         <Link href="/methodology#split" className="link">
           How the split works
@@ -46,10 +45,9 @@ export default async function MarketPage() {
   return (
     <>
       <Masthead />
-      <main id="main" className="mx-auto min-h-[calc(100svh-64px)] max-w-shell px-5 py-12 sm:px-8 sm:py-16">
-        <p className="over">Market</p>
-        <h1 className="display mt-4 text-44 text-ink sm:text-60">Which way the market is going</h1>
-        <p className="mt-6 max-w-prose text-16 text-ink-2">
+      <main id="main" className="mx-auto min-h-[calc(100svh-64px)] max-w-shell space-y-3 px-4 pt-8 sm:space-y-4 sm:px-8 sm:pt-12">
+        <h1 className="display text-52 text-ink sm:text-76">Which way the market is going</h1>
+        <p className="!mb-8 max-w-prose text-18 text-ink-2">
           The same rule as every dossier, run on large coins. It describes the trend the daily candles show now. It is not a forecast:{' '}
           {STUDY_VERDICT}.{' '}
           <Link href="/methodology#record" className="link">
@@ -58,10 +56,10 @@ export default async function MarketPage() {
           .
         </p>
         <MarketBoard board={board} />
-        <Suspense fallback={<div className="skeleton mt-16 h-[300px]" role="status" aria-label="Loading coins moving on their own" />}>
+        <Suspense fallback={<div className="tile skeleton h-[300px]" role="status" aria-label="Loading coins moving on their own" />}>
           <OwnToday />
         </Suspense>
-        <Suspense fallback={<div className="skeleton mt-16 h-[640px]" role="status" aria-label="Loading resilience" />}>
+        <Suspense fallback={<div className="tile skeleton h-[640px]" role="status" aria-label="Loading resilience" />}>
           <ResilienceRanking />
         </Suspense>
       </main>

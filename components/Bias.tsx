@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { BiasTimeline } from '@/components/BiasTimeline';
 import { ScoreBar } from '@/components/ScoreBar';
 import { ALERT_NOTE, alerts, requestNotifications, useAlerts } from '@/components/stores';
-import { SectionHead } from '@/components/ui';
+import { More, TileHead } from '@/components/ui';
 import type { SignalState } from '@/components/useReadings';
 import { formatPercent, formatPrice } from '@/lib/format';
 import { describeBacktest } from '@/lib/signal';
@@ -37,8 +37,8 @@ const UNAVAILABLE: Record<string, string> = {
 export function Bias({ asset, state }: { asset: AssetSnapshot; state: SignalState }) {
   return (
     <div>
-      <SectionHead id="trend-title" index="04" title="Trend" aside="Which way daily prices have been leaning. A description, not a forecast" />
-      <div className="pt-6">{body()}</div>
+      <TileHead id="trend-title" title="Trend" note="Which way daily prices lean. Not a forecast" />
+      <div className="pt-5">{body()}</div>
     </div>
   );
 
@@ -60,45 +60,46 @@ function Loaded({ asset, data, reading }: { asset: AssetSnapshot; data: SignalRe
   const tone = BIAS_TEXT[reading.bias];
   return (
     <>
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
-        <div className="min-w-0 lg:col-span-5">
-          <p className="over">Reading as of {new Date(reading.asOf * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' })}</p>
-          <p className={`display mt-3 text-44 sm:text-60 ${tone}`}>{reading.label}</p>
-          <ScoreBar score={reading.score} />
-          <p className="mt-4 text-14 text-ink-2">
-            {reading.agreement.agreeing === 0
-              ? 'The inputs do not lean either way.'
-              : `${reading.agreement.agreeing} of ${reading.agreement.total} inputs point the same way.`}
-            {reading.stretched === 'overbought' ? ' Price is stretched after a long run, which is when pullbacks tend to start.' : ''}
-            {reading.stretched === 'oversold' ? ' Price is stretched after a long fall, which is when bounces tend to start.' : ''}
-          </p>
-        </div>
-        <div className="min-w-0 lg:col-span-7">
-          <h3 className="text-16 font-medium text-ink">What it is built from</h3>
-          <dl className="mt-4 divide-y divide-line border-y border-line">
+      <p className={`display text-44 sm:text-52 ${tone}`}>{reading.label}</p>
+      <ScoreBar score={reading.score} />
+      <p className="mt-4 text-16 text-ink-2">
+        {reading.agreement.agreeing === 0
+          ? 'The inputs do not lean either way.'
+          : `${reading.agreement.agreeing} of ${reading.agreement.total} inputs point the same way.`}
+        {reading.stretched === 'overbought' ? ' Price is stretched after a long run, which is when pullbacks tend to start.' : ''}
+        {reading.stretched === 'oversold' ? ' Price is stretched after a long fall, which is when bounces tend to start.' : ''}
+      </p>
+
+      <Levels asset={asset} reading={reading} />
+
+      <div className="mt-6 space-y-2">
+        <More title="What it is built from" note={`Read on ${new Date(reading.asOf * 1000).toLocaleDateString([], { month: 'short', day: 'numeric' })}`}>
+          <dl className="divide-y divide-line">
             {reading.components.map((c) => (
-              <div key={c.key} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[120px_1fr_64px]">
-                <dt className="text-14 text-ink">{c.label}</dt>
-                <dd className="num text-right text-14 sm:order-3">
-                  <span className={c.value > 0.05 ? 'text-pos' : c.value < -0.05 ? 'text-neg' : 'text-ink-3'}>
-                    {c.value > 0 ? '+' : ''}
-                    {Math.round(c.value * 100)}
-                  </span>
+              <div key={c.key} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 py-3">
+                <dt className="text-16 text-ink">{c.label}</dt>
+                <dd className={`num text-right text-16 font-semibold ${c.value > 0.05 ? 'text-pos' : c.value < -0.05 ? 'text-neg' : 'text-ink-3'}`}>
+                  {c.value > 0 ? '+' : ''}
+                  {Math.round(c.value * 100)}
                 </dd>
-                <dd className="col-span-2 text-13 text-ink-3 sm:order-2 sm:col-span-1">{c.detail}</dd>
+                <dd className="col-span-2 text-14 text-ink-3">{c.detail}</dd>
               </div>
             ))}
           </dl>
-        </div>
+        </More>
+        {data.timeline ? (
+          <More title="How it has changed" note={`The last ${data.timeline.points.length} days`}>
+            <BiasTimeline timeline={data.timeline} />
+          </More>
+        ) : null}
+        {data.backtest ? (
+          <More title={`Has this rule worked on ${asset.symbol}?`} note="Tested on its own past">
+            <Test backtest={data.backtest} symbol={asset.symbol} />
+          </More>
+        ) : null}
       </div>
 
-      <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-2">
-        <Levels asset={asset} reading={reading} />
-        {data.timeline ? <BiasTimeline timeline={data.timeline} symbol={asset.symbol} /> : null}
-      </div>
-      {data.backtest ? <Test backtest={data.backtest} symbol={asset.symbol} /> : null}
-
-      <p className="mt-8 max-w-prose text-13 text-ink-3">
+      <p className="mt-6 text-14 text-ink-3">
         Computed from {data.candles} daily candles on{' '}
         {data.sourceUrl ? (
           <a href={data.sourceUrl} target="_blank" rel="noreferrer noopener" className="link">
@@ -141,10 +142,10 @@ function Levels({ asset, reading }: { asset: AssetSnapshot; reading: SignalReadi
     return (
       <li key={r.label} className="flex items-center gap-4 py-3">
         <div className="min-w-0 flex-1">
-          <p className="text-14 text-ink">{r.label}</p>
+          <p className="text-16 text-ink">{r.label}</p>
           <p className="text-13 text-ink-3">{r.note}</p>
         </div>
-        <p className="num shrink-0 text-right text-14 text-ink">
+        <p className="num shrink-0 text-right text-16 text-ink">
           {formatPrice(r.value)}
           <span className="block text-13 text-ink-3">
             {formatPercent(distance)}
@@ -161,7 +162,7 @@ function Levels({ asset, reading }: { asset: AssetSnapshot; reading: SignalReadi
               await requestNotifications();
               alerts.add({ key, symbol: asset.symbol, name: asset.name }, r.value, levels.price, r.label);
             }}
-            className="btn btn-outline btn-sm no-print w-[84px] shrink-0"
+            className="btn btn-outline btn-sm no-print w-[92px] shrink-0 !px-0"
           >
             {existing ? 'Alert set' : 'Alert me'}
           </button>
@@ -171,14 +172,14 @@ function Levels({ asset, reading }: { asset: AssetSnapshot; reading: SignalReadi
   };
 
   return (
-    <div className="mt-12">
-      <h3 className="text-16 font-medium text-ink">Levels that matter</h3>
-      <ul className="mt-4 divide-y divide-line border-y border-line">
+    <div className="mt-8">
+      <h3 className="text-18 font-semibold text-ink">Levels that matter</h3>
+      <ul className="mt-2">
         {above.map(row)}
-        <li className="flex items-center gap-4 bg-raised/60 py-3">
-          <p className="flex-1 text-14 font-medium text-ink">Price now</p>
-          <p className="num text-right text-14 text-ink">{formatPrice(levels.price)}</p>
-          {key ? <span className="no-print w-[84px] shrink-0" aria-hidden="true" /> : null}
+        <li className="-mx-3 flex items-center gap-4 rounded-[16px] bg-raised px-3 py-3">
+          <p className="flex-1 text-16 font-semibold text-ink">Price now</p>
+          <p className="num text-right text-16 font-semibold text-ink">{formatPrice(levels.price)}</p>
+          {key ? <span className="no-print w-[92px] shrink-0" aria-hidden="true" /> : null}
         </li>
         {below.map(row)}
       </ul>
@@ -195,9 +196,8 @@ function Test({ backtest, symbol }: { backtest: Backtest; symbol: string }) {
   ];
   const pct = (v: number | null) => (v === null ? 'n/a' : `${Math.round(v * 100)}%`);
   return (
-    <div className="mt-12">
-      <h3 className="text-16 font-medium text-ink">Has this rule worked on {symbol}?</h3>
-      <p className="mt-1 text-13 text-ink-3">
+    <div>
+      <p className="text-14 text-ink-3">
         The same rule, run on every earlier day using only what was known that day, then compared with the price {backtest.horizonDays} days later.
       </p>
       <div className="mt-4">
@@ -209,7 +209,7 @@ function Test({ backtest, symbol }: { backtest: Backtest; symbol: string }) {
               {cols.map((c) => (
                 <th key={c.side} scope="col" className={`py-3 text-right text-14 font-normal ${backtest.currentSide === c.side ? 'text-ink' : 'text-ink-3'}`}>
                   {c.label}
-                  {backtest.currentSide === c.side ? <span className="over block text-accent sm:ml-2 sm:inline">now</span> : null}
+                  {backtest.currentSide === c.side ? <span className="block text-accent sm:ml-2 sm:inline">now</span> : null}
                 </th>
               ))}
             </tr>
@@ -260,28 +260,7 @@ function Test({ backtest, symbol }: { backtest: Backtest; symbol: string }) {
   );
 }
 
-/**
- * The loaded section is 1,600-2,600px tall depending on width. Reserve the
- * typical height so the figures, chart and evidence below do not jump when it
- * arrives; the top is drawn like the real content, the rest is plain space.
- */
+/** About as tall as the loaded tile, so what follows does not jump. */
 function BiasSkeleton() {
-  return (
-    <div className="h-[2380px] sm:h-[1880px] lg:h-[1280px]" aria-label="Loading trend" role="status">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
-        <div className="lg:col-span-5">
-          <div className="skeleton h-3 w-32" />
-          <div className="skeleton mt-4 h-12 w-56 sm:h-16" />
-          <div className="skeleton mt-8 h-2 w-full" />
-          <div className="skeleton mt-6 h-4 w-48" />
-        </div>
-        <div className="space-y-4 lg:col-span-7">
-          <div className="skeleton h-4 w-40" />
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="skeleton h-12 w-full" />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+  return <div className="skeleton h-[820px] w-full sm:h-[720px]" aria-label="Loading trend" role="status" />;
 }

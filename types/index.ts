@@ -720,3 +720,25 @@ export interface WhyReport {
 }
 
 export type WhyResponse = WhyReport | { status: 'unavailable' };
+
+/** One coin's move on the front page, cut down from its full report. */
+export interface Story {
+  symbol: string;
+  name: string;
+  /** CoinMarketCap id, for the logo. Null when the coin list was unavailable. */
+  id: number | null;
+  price: number;
+  dayPct: number;
+  headline: string;
+  /** Percent from the start of the 24 hours, thinned for a small chart. */
+  line: number[];
+  /** The one stretch that stands out, when there is one. */
+  move: { start: number; end: number; pct: number; marketPct: number | null } | null;
+}
+
+export interface StoriesResponse {
+  stories: Story[];
+  /** Coins the leaders were chosen from. */
+  from: number;
+  asOf: number;
+}

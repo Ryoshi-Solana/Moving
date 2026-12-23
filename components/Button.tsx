@@ -3,7 +3,7 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'reac
 
 import { ArrowRightIcon, SpinnerIcon } from '@/components/icons';
 
-export type ButtonVariant = 'primary' | 'outline' | 'secondary' | 'ghost';
+export type ButtonVariant = 'primary' | 'ink' | 'outline' | 'secondary' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 /** Class recipe shared by every button-like element. Styles live in globals.css (.btn). */
@@ -12,6 +12,7 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 // silently drop the styles from the production CSS.
 const VARIANT: Record<ButtonVariant, string> = {
   primary: 'btn-primary',
+  ink: 'btn-ink',
   outline: 'btn-outline',
   secondary: 'btn-secondary',
   ghost: 'btn-ghost'

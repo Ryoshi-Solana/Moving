@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buttonClass } from '@/components/Button';
 import { CommandSearch } from '@/components/CommandSearch';
 import { Segmented } from '@/components/Segmented';
-import { changeColor, SectionHead, TONE_RULE, TONE_TEXT } from '@/components/ui';
+import { changeColor, TileHead, TONE_RULE, TONE_TEXT } from '@/components/ui';
 import { COMPARE_KEYS, COMPARE_MAX, compareRows, qualityNotes, rebase, type CompareKey } from '@/lib/compare';
 import { classifyFreshness, FRESHNESS_COPY } from '@/lib/freshness';
 import { formatPercent } from '@/lib/format';
@@ -149,20 +149,19 @@ export function Compare({ initial }: { initial: string[] }) {
   const benchmarks = ['BTC', 'ETH'].filter((s) => !loaded.some((d) => d.asset.symbol === s));
 
   return (
-    <div className="mx-auto max-w-shell px-5 pb-24 sm:px-8">
-      <header className="pb-10 pt-12 sm:pt-20">
-        <p className="over">Side by side</p>
-        <h1 className="display mt-4 text-44 text-ink sm:text-60">Compare</h1>
-        <p className="mt-6 max-w-[52ch] text-18 text-ink-2">
+    <div className="mx-auto max-w-shell px-4 sm:px-8">
+      <header className="pb-8 pt-8 sm:pt-12">
+        <h1 className="display text-52 text-ink sm:text-76">Compare</h1>
+        <p className="mt-4 max-w-[52ch] text-18 text-ink-2">
           Up to four coins, the same figures and the same rules. Differences in how each was measured are listed first.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2">
         {keys.map((key, i) => (
-          <div key={key}>
+          <div key={key} className="tile">
             <div className="mb-3 flex min-h-[32px] items-center gap-2">
-              <span aria-hidden="true" className="w-4 border-t-2" style={{ borderColor: COLORS[i], borderStyle: DASHES[i] ? 'dashed' : 'solid' }} />
+              <span aria-hidden="true" className="w-5 border-t-[3px]" style={{ borderColor: COLORS[i], borderStyle: DASHES[i] ? 'dashed' : 'solid' }} />
               <p className="over">{ORDINAL[i]} coin</p>
               {count > 2 ? (
                 <button type="button" onClick={() => remove(i)} className="btn btn-ghost btn-sm ml-auto">
@@ -207,11 +206,11 @@ export function Compare({ initial }: { initial: string[] }) {
       </div>
 
       {keys.some((k) => loadOf(k).status === 'loading') && loaded.length < 2 ? (
-        <div className="skeleton mt-16 h-[100svh]" role="status" aria-label="Loading the comparison" />
+        <div className="tile skeleton mt-4 h-[100svh]" role="status" aria-label="Loading the comparison" />
       ) : loaded.length >= 2 ? (
         <Comparison list={loaded} range={range} onRange={(r) => (setRange(r), setParam('range', r === '7D' ? '' : r))} />
       ) : (
-        <p className="mt-16 border-y border-line py-10 text-16 text-ink-2">
+        <p className="tile mt-4 text-18 text-ink-2">
           {loaded.length === 1 ? 'Load a second coin to see the comparison.' : 'Load two coins to compare them.'} Comparisons use the same
           analysis as a dossier; nothing is ranked or recommended.
         </p>
@@ -237,15 +236,15 @@ function SideStatus({ load, duplicate }: { load: Load; duplicate: boolean }) {
       </p>
     );
   return (
-    <div className="fade mt-4 border-b border-line pb-4">
+    <div className="fade mt-5">
       <p className="flex items-baseline justify-between gap-4">
-        <span className="display truncate text-32 text-ink">{asset.name}</span>
+        <span className="display truncate pb-1 text-32 text-ink">{asset.name}</span>
         <span className="num shrink-0 text-14 text-ink-3">
           {asset.symbol}
           {asset.rank ? ` · #${asset.rank}` : ''}
         </span>
       </p>
-      <p className={`mt-1 flex items-center gap-2 text-16 ${TONE_TEXT[analysis.primary.tone]}`}>
+      <p className={`mt-1 flex items-center gap-2 text-16 font-medium ${TONE_TEXT[analysis.primary.tone]}`}>
         <span aria-hidden="true" className={`h-2 w-2 rounded-full ${TONE_RULE[analysis.primary.tone]}`} />
         {analysis.primary.title}
       </p>
@@ -259,15 +258,15 @@ function Comparison({ list, range, onRange }: { list: AnalyzeResponse[]; range: 
   const wide = list.length > 2;
 
   return (
-    <div className="fade">
-      <section aria-labelledby="quality-title" className="pt-16">
-        <SectionHead id="quality-title" index="01" title="How they were measured" />
+    <div className="fade mt-3 space-y-3 sm:mt-4 sm:space-y-4">
+      <section aria-labelledby="quality-title" className="tile">
+        <TileHead id="quality-title" title="How they were measured" />
         {notes.length === 0 ? (
           <p className="mt-4 text-16 text-ink-2">Same provider, all quotes current, no metric missing.</p>
         ) : (
           <ul className="mt-4 space-y-3">
             {notes.map((n) => (
-              <li key={n} className="border-l-2 border-caution pl-4 text-16 text-ink-2">
+              <li key={n} className="text-16 text-ink-2">
                 {n}
               </li>
             ))}
@@ -275,9 +274,9 @@ function Comparison({ list, range, onRange }: { list: AnalyzeResponse[]; range: 
         )}
       </section>
 
-      <section aria-labelledby="readings-cmp-title" className="pt-16">
-        <SectionHead id="readings-cmp-title" index="02" title="Readings" />
-        <div className="grid grid-cols-1 gap-x-16 border-b border-line md:grid-cols-2">
+      <section aria-labelledby="readings-cmp-title" className="tile">
+        <TileHead id="readings-cmp-title" title="Readings" />
+        <div className="mt-2 grid grid-cols-1 gap-x-12 md:grid-cols-2">
           {list.map((d) => (
             <div key={d.asset.id} className="py-6">
               <p className="over">{d.asset.symbol}</p>
@@ -288,19 +287,19 @@ function Comparison({ list, range, onRange }: { list: AnalyzeResponse[]; range: 
         </div>
       </section>
 
-      <section aria-labelledby="figures-cmp-title" className="pt-16">
-        <SectionHead id="figures-cmp-title" index="03" title="Figures" />
+      <section aria-labelledby="figures-cmp-title" className="tile">
+        <TileHead id="figures-cmp-title" title="Figures" />
         {wide ? <p className="mt-3 text-13 text-ink-3 sm:hidden">Scroll sideways to see every coin.</p> : null}
-        <div className="scroller">
+        <div className="scroller mt-3">
           <table className={`w-full table-fixed border-collapse text-left ${wide ? 'min-w-[540px]' : ''}`}>
             <caption className="sr-only">{list.map((d) => d.asset.symbol).join(', ')} compared</caption>
             <thead>
-              <tr className="border-b border-line">
-                <th scope="col" className={`over sticky left-0 bg-canvas py-3 font-normal ${wide ? 'w-[28%]' : 'w-[34%] sm:w-[40%]'}`}>
+              <tr className="border-b border-line last:border-b-0">
+                <th scope="col" className={`over sticky left-0 bg-surface py-3 font-normal ${wide ? 'w-[28%]' : 'w-[34%] sm:w-[40%]'}`}>
                   Figure
                 </th>
                 {list.map((d, i) => (
-                  <th key={d.asset.id} scope="col" className={`num py-3 text-right text-14 font-normal ${HEAD_TONE[i]}`}>
+                  <th key={d.asset.id} scope="col" className={`num py-3 text-right text-16 font-semibold ${HEAD_TONE[i]}`}>
                     {d.asset.symbol}
                   </th>
                 ))}
@@ -308,8 +307,8 @@ function Comparison({ list, range, onRange }: { list: AnalyzeResponse[]; range: 
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.label} className="border-b border-line">
-                  <th scope="row" className="sticky left-0 bg-canvas py-3 pr-4 text-14 font-normal text-ink-2">
+                <tr key={r.label} className="border-b border-line last:border-b-0">
+                  <th scope="row" className="sticky left-0 bg-surface py-3 pr-4 text-14 font-normal text-ink-2">
                     {r.label}
                   </th>
                   {r.cells.map((c, i) => (
@@ -319,8 +318,8 @@ function Comparison({ list, range, onRange }: { list: AnalyzeResponse[]; range: 
                   ))}
                 </tr>
               ))}
-              <tr className="border-b border-line">
-                <th scope="row" className="sticky left-0 bg-canvas py-3 pr-4 text-14 font-normal text-ink-2">
+              <tr className="border-b border-line last:border-b-0">
+                <th scope="row" className="sticky left-0 bg-surface py-3 pr-4 text-14 font-normal text-ink-2">
                   Source and quote time
                 </th>
                 {list.map((d) => (
@@ -334,11 +333,16 @@ function Comparison({ list, range, onRange }: { list: AnalyzeResponse[]; range: 
         </div>
       </section>
 
-      <section aria-labelledby="rebased-title" className="pt-16">
-        <SectionHead id="rebased-title" index="04" title="Price, rebased to the start" />
-        <div className="no-print mt-4 flex justify-end">
-          <Segmented label="Chart range" options={HISTORY_RANGES} value={range} onChange={onRange} />
-        </div>
+      <section aria-labelledby="rebased-title" className="tile">
+        <TileHead
+          id="rebased-title"
+          title="Price from the same start"
+          aside={
+            <div className="no-print">
+              <Segmented label="Chart range" options={HISTORY_RANGES} value={range} onChange={onRange} />
+            </div>
+          }
+        />
         <Rebased list={list} range={range} />
       </section>
     </div>
@@ -397,7 +401,7 @@ function RebasedChart({ series, range, width }: { series: Series[]; range: Histo
   const H = W < 640 ? 220 : 280;
   const P = { l: 64, r: 64, t: 12, b: 12 };
   if (drawn.length === 0) {
-    return <p className="border-y border-line py-10 text-16 text-ink-2">No verified price history for any of these coins in this range.</p>;
+    return <p className="py-10 text-16 text-ink-2">No verified price history for any of these coins in this range.</p>;
   }
   const t0 = Math.min(...drawn.map((s) => s.points[0].t));
   const t1 = Math.max(...drawn.map((s) => s.points[s.points.length - 1].t));
@@ -431,7 +435,7 @@ function RebasedChart({ series, range, width }: { series: Series[]; range: Histo
                 fill="none"
                 stroke={COLORS[i]}
                 strokeDasharray={DASHES[i]}
-                strokeWidth={1.6}
+                strokeWidth={2.5}
                 strokeLinejoin="round"
                 // The drawing-in effect is itself a dash, so a dashed line fades in instead.
                 pathLength={DASHES[i] ? undefined : 1}

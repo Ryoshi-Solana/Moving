@@ -20,13 +20,13 @@ interface Command {
 const SECTIONS = [
   ['reading', 'Reading'],
   ['figures', 'Key figures'],
-  ['price', 'Price history'],
+  ['price', 'Price'],
   ['trend', 'Trend'],
   ['resilience', 'Resilience'],
   ['evidence', 'Evidence'],
   ['readings', 'Signal readings'],
   ['sources', 'Sources'],
-  ['questions', 'Keep investigating']
+  ['questions', 'Keep asking']
 ] as const;
 
 
@@ -131,7 +131,11 @@ export function CommandPalette() {
           label: `${label}`,
           hint: dossier.symbol,
           icon: <SectionIcon className="h-4 w-4" />,
-          run: () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          run: () => {
+            const target = document.getElementById(id);
+            if (target instanceof HTMLDetailsElement) target.open = true;
+            target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
         });
       }
       if (dossier.key && watched) {
@@ -212,7 +216,7 @@ export function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="pop relative w-full max-w-[600px] overflow-hidden rounded-[10px] border border-line-strong bg-raised shadow-modal"
+        className="pop relative w-full max-w-[600px] overflow-hidden rounded-[24px] bg-raised shadow-modal"
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault();
@@ -249,7 +253,7 @@ export function CommandPalette() {
             maxLength={64}
             className="h-14 min-w-0 flex-1 bg-transparent text-16 text-ink outline-none placeholder:text-ink-3"
           />
-          <kbd className="num rounded-[4px] border border-line-strong px-1.5 text-12 text-ink-3">Esc</kbd>
+          <kbd className="num rounded-full bg-overlay px-2 py-0.5 text-12 text-ink-3">Esc</kbd>
         </div>
         <ul id={listId} role="listbox" aria-label="Results" className="max-h-[56vh] overflow-y-auto py-2">
           {commands.length === 0 ? <li className="px-4 py-6 text-14 text-ink-3">No matching commands.</li> : null}
@@ -269,7 +273,7 @@ export function CommandPalette() {
                   aria-selected={i === active}
                   onMouseMove={() => setActive(i)}
                   onClick={() => runAt(i)}
-                  className={`mx-2 flex min-h-[44px] cursor-pointer items-center gap-3 rounded-[6px] px-3 text-14 ${i === active ? 'bg-overlay text-ink' : 'text-ink-2'}`}
+                  className={`mx-2 flex min-h-[44px] cursor-pointer items-center gap-3 rounded-[14px] px-3 text-14 ${i === active ? 'bg-overlay text-ink' : 'text-ink-2'}`}
                 >
                   <span className={i === active ? 'text-accent' : 'text-ink-3'}>{cmd.icon}</span>
                   <span className="min-w-0 flex-1 truncate">{cmd.label}</span>

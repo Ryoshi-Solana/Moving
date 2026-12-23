@@ -9,7 +9,7 @@ export type Theme = 'light' | 'dark';
 export const THEME_KEY = 'moving:theme';
 
 /** Browser chrome colour for each theme (matches the canvas token). */
-export const THEME_COLOR: Record<Theme, string> = { dark: '#070e1c', light: '#f3f7fc' };
+export const THEME_COLOR: Record<Theme, string> = { dark: '#09111f', light: '#e9f0f9' };
 
 export function parseTheme(raw: string | null | undefined): ThemeChoice {
   return raw === 'light' || raw === 'dark' ? raw : 'system';

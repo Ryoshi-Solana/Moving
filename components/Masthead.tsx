@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -24,14 +23,14 @@ export function Masthead() {
   }, []);
 
   return (
-    <header className="masthead no-print sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md">
+    <header className="masthead no-print sticky top-0 z-40 border-b border-transparent bg-canvas/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-shell items-center gap-2 px-4 min-[360px]:gap-3 min-[360px]:px-5 sm:gap-6 sm:px-8">
         <Link
           href="/"
           onClick={(event) => {
             if (showFrontSection(null)) event.preventDefault();
           }}
-          className="flex shrink-0 items-center rounded-[4px]"
+          className="flex shrink-0 items-center rounded-full"
           aria-label={`${APP.short} front page`}
         >
           <Logo id="logo-masthead" className="h-6 w-auto min-[360px]:h-7 sm:h-8" />
@@ -40,16 +39,16 @@ export function Masthead() {
         <button
           type="button"
           onClick={palette.open}
-          className="group ml-auto flex h-11 min-w-0 items-center gap-3 rounded-[6px] border border-line-strong bg-surface px-3 text-14 text-ink-3 transition-colors duration-state hover:border-fg/20 hover:text-ink-2 md:ml-0 md:h-10 md:max-w-[420px] md:flex-1"
+          className="group ml-auto flex h-11 min-w-0 items-center gap-3 rounded-full bg-surface px-3 text-14 text-ink-3 transition-colors duration-state hover:bg-raised hover:text-ink-2 lg:ml-0 lg:h-10 lg:max-w-[300px] lg:flex-1 lg:px-4"
           aria-label="Search coins or jump to a section"
           aria-keyshortcuts="Control+K Meta+K"
         >
           <SearchIcon className="h-[18px] w-[18px] shrink-0" />
-          <span className="hidden truncate md:inline">Search coins, jump to a section</span>
-          <kbd className="num ml-auto hidden rounded-[4px] border border-line-strong px-1.5 text-12 text-ink-3 whitespace-nowrap lg:inline">{mod} K</kbd>
+          <span className="hidden truncate lg:inline">Search coins</span>
+          <kbd className="num ml-auto hidden rounded-full bg-raised px-2 py-0.5 text-12 text-ink-3 whitespace-nowrap lg:inline">{mod} K</kbd>
         </button>
 
-        <nav aria-label="Main" className="flex shrink-0 items-center gap-1 sm:gap-2 md:ml-auto">
+        <nav aria-label="Main" className="flex shrink-0 items-center gap-1 sm:gap-2 lg:ml-auto">
           <Link href="/market" className={buttonClass('ghost', 'sm', 'hidden !px-3 sm:inline-flex')}>
             Market
           </Link>
@@ -86,12 +85,10 @@ export function Masthead() {
               target="_blank"
               rel="noreferrer noopener"
               aria-label="Buy MOVING on Pump.fun (opens in a new tab)"
-              className={buttonClass('outline', 'sm')}
+              className={buttonClass('ink', 'sm')}
             >
-              <Image src="/moving-mark.svg" alt="" aria-hidden="true" width={16} height={16} className="h-4 w-4" />
-              {/* The mark alone below 360px, where the word would push the bar past the screen. */}
-              <span className="max-[359px]:sr-only">
-                Buy<span className="hidden md:inline"> $MOVING</span>
+              <span>
+                Buy<span className="hidden min-[400px]:inline"> $MOVING</span>
               </span>
             </a>
           ) : null}

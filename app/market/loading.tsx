@@ -5,17 +5,16 @@ export default function MarketLoading() {
   return (
     <>
       <Masthead />
-      <main id="main" className="mx-auto min-h-[calc(100svh-64px)] max-w-shell px-5 py-12 sm:px-8 sm:py-16" aria-busy="true">
-        <p className="over">Market</p>
-        <h1 className="display mt-4 text-44 text-ink sm:text-60">Where the market leans</h1>
+      <main id="main" className="mx-auto min-h-[calc(100svh-64px)] max-w-shell space-y-3 px-4 pt-8 sm:space-y-4 sm:px-8 sm:pt-12" aria-busy="true">
+        <h1 className="display text-52 text-ink sm:text-76">Which way the market is going</h1>
         <p className="sr-only" role="status">
           Loading the market board
         </p>
-        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2" aria-hidden="true">
-          <div className="skeleton h-56" />
-          <div className="skeleton h-56" />
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2" aria-hidden="true">
+          <div className="tile skeleton h-56" />
+          <div className="tile skeleton h-56" />
         </div>
-        <div className="skeleton mt-12 h-96" aria-hidden="true" />
+        <div className="tile skeleton h-96" aria-hidden="true" />
       </main>
     </>
   );

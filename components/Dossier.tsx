@@ -13,7 +13,7 @@ import { PriceChart } from '@/components/PriceChart';
 import { Resilience } from '@/components/Resilience';
 import { MoveProfile, SignalGauges } from '@/components/Signals';
 import { useWatchlist, watchlist } from '@/components/stores';
-import { changeColor, Figure, Row, SectionHead, stagger, TONE_RULE, TONE_TEXT } from '@/components/ui';
+import { changeColor, Figure, More, Row, stagger, TileHead, TONE_RULE, TONE_TEXT } from '@/components/ui';
 import { useMarketContext } from '@/components/useMarketFeeds';
 import { useWhy, type WhyState } from '@/components/useWhy';
 import { Why } from '@/components/Why';
@@ -37,20 +37,17 @@ import type { AnalyzeResponse, Driver, EvidenceReport, HistoryRange, WhyReport }
 
 export const DOSSIER_SECTIONS = [
   { id: 'why', label: 'Why' },
-  { id: 'reading', label: 'Reading' },
   { id: 'price', label: 'Price' },
   { id: 'trend', label: 'Trend' },
   { id: 'resilience', label: 'Resilience' },
-  { id: 'evidence', label: 'Evidence' },
-  { id: 'readings', label: 'Signals' },
-  { id: 'sources', label: 'Sources' },
+  { id: 'reading', label: 'Figures' },
   { id: 'questions', label: 'Questions' }
 ] as const;
 
 /**
- * The investigation dossier. Reading order: who and how much → every reading at a
- * glance → why it moved → the reading and its figures → price → bias → resilience → evidence
- * for and against → signal readings → sources. Every number is a reported or explicitly derived value; a value
+ * The investigation dossier. Reading order: who and how much → why it moved →
+ * every reading at a glance → price → trend and resilience → the figures, with
+ * evidence, signals and sources folded under them → questions. Every number is a reported or explicitly derived value; a value
  * the provider did not report says so instead of showing a zero.
  */
 export function Dossier({
@@ -73,73 +70,95 @@ export function Dossier({
   const group = useResilience();
   const why = useWhy(data.history ?? null, asset);
 
+  // Folded detail belongs on paper too, and a link into it has to open it.
+  useEffect(() => {
+    const folded = () => document.querySelectorAll<HTMLDetailsElement>('details[data-more]');
+    let opened: HTMLDetailsElement[] = [];
+    const before = () => {
+      opened = [...folded()].filter((d) => !d.open);
+      opened.forEach((d) => (d.open = true));
+    };
+    const after = () => opened.forEach((d) => (d.open = false));
+    const reveal = () => {
+      const target = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
+      if (target instanceof HTMLDetailsElement) target.open = true;
+    };
+    reveal();
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    window.addEventListener('hashchange', reveal);
+    return () => {
+      window.removeEventListener('beforeprint', before);
+      window.removeEventListener('afterprint', after);
+      window.removeEventListener('hashchange', reveal);
+    };
+  }, []);
+
   return (
-    <article aria-labelledby="dossier-title" className="pb-8">
+    <article aria-labelledby="dossier-title">
       <p className="print-only mb-4 text-12">
         MOVING dossier for {asset.name} ({asset.symbol}), generated {new Date(data.generatedAt).toLocaleString()}. {APP.disclaimer}
       </p>
       <div className="enter" style={stagger(0)}>
         <DossierHeader data={data} query={query} />
-        <Glance data={data} why={why} signal={signal} group={group} />
       </div>
       <SectionIndex />
 
-      <section id="why" aria-labelledby="why-title" className="enter pt-10 sm:pt-12" style={stagger(1)}>
-        <Why asset={asset} state={why} />
-        <MoveSplit asset={asset} member={groupSymbol(data.history)} signal={signal} group={group} />
-      </section>
+      <div className="space-y-3 pt-3 sm:space-y-4 sm:pt-4">
+        <section id="why" aria-labelledby="why-title" className="enter" style={stagger(1)}>
+          <Why asset={asset} state={why} />
+        </section>
 
-      <section id="reading" aria-labelledby="reading-title" className="pt-16">
-        <Reading data={data} />
-        <div id="figures" className="scroll-mt-32 pt-10">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 pb-3 text-13">
-            <h3 className="text-16 font-medium text-ink">Key figures</h3>
-            <QuoteTime data={data} />
-          </div>
-          <Figures data={data} />
+        <Glance data={data} signal={signal} group={group} />
+
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
+          <section id="price" aria-labelledby="price-title" className="tile lg:col-span-7">
+            <PriceChart source={data.history ?? null} refPrice={asset.price} symbol={asset.symbol} range={range} onRange={onRange} />
+          </section>
+          <section id="split" aria-labelledby="split-title" className="tile lg:col-span-5">
+            <MoveSplit asset={asset} member={groupSymbol(data.history)} signal={signal} group={group} />
+          </section>
         </div>
-      </section>
 
-      <section id="price" aria-labelledby="price-title" className="pt-16">
-        <PriceChart source={data.history ?? null} refPrice={asset.price} symbol={asset.symbol} range={range} onRange={onRange} />
-      </section>
-
-      <section id="trend" aria-labelledby="trend-title" className="pt-16">
-        <Bias asset={asset} state={signal} />
-      </section>
-
-      <section id="resilience" aria-labelledby="resilience-title" className="pt-16">
-        <Resilience asset={asset} member={groupSymbol(data.history)} signal={signal} group={group} />
-      </section>
-
-      <section id="evidence" aria-labelledby="evidence-title" className="pt-16">
-        <SectionHead id="evidence-title" index="06" title="Evidence" aside="What the reading rests on, and what cuts against it" />
-        <Evidence evidence={evidence} />
-      </section>
-
-      <section id="readings" aria-labelledby="readings-title" className="pt-16">
-        <SectionHead id="readings-title" index="07" title="Signal readings" aside="The engine's inputs, on its own thresholds" />
-        <div className="grid grid-cols-1 gap-px border-b border-line bg-line md:grid-cols-3">
-          <div className="bg-canvas py-6 md:pr-8">
-            <MoveProfile asset={asset} />
-          </div>
-          <div className="bg-canvas py-6 md:px-8">
-            <SignalGauges signals={analysis.signals} />
-          </div>
-          <div className="bg-canvas py-6 md:pl-8">
-            <MarketContextPanel data={data} />
-          </div>
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
+          <section id="trend" aria-labelledby="trend-title" className="tile">
+            <Bias asset={asset} state={signal} />
+          </section>
+          <section id="resilience" aria-labelledby="resilience-title" className="tile">
+            <Resilience asset={asset} member={groupSymbol(data.history)} signal={signal} group={group} />
+          </section>
         </div>
-      </section>
 
-      <section id="sources" aria-labelledby="sources-title" className="pt-16">
-        <SectionHead id="sources-title" index="08" title="Sources and data used" />
-        <Sources data={data} />
-      </section>
+        <section id="reading" aria-labelledby="reading-title" className="tile">
+          <Reading data={data} />
+          <div id="figures" className="scroll-mt-32 pt-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 pb-4 text-14">
+              <h3 className="text-18 font-semibold text-ink">Key figures</h3>
+              <QuoteTime data={data} />
+            </div>
+            <Figures data={data} />
+          </div>
+          <div className="mt-3 space-y-2">
+            <More id="evidence" title="Evidence" note="What the reading rests on, and what cuts against it">
+              <Evidence evidence={evidence} />
+            </More>
+            <More id="readings" title="Signal readings" note="The engine's inputs, on its own thresholds">
+              <div className="grid grid-cols-1 gap-10 pt-2 md:grid-cols-3">
+                <MoveProfile asset={asset} />
+                <SignalGauges signals={analysis.signals} />
+                <MarketContextPanel data={data} />
+              </div>
+            </More>
+            <More id="sources" title="Sources and data used">
+              <Sources data={data} />
+            </More>
+          </div>
+        </section>
 
-      <section id="questions" aria-labelledby="follow-up" className="no-print pt-16">
-        {questions(why.status === 'done' ? why.why : null)}
-      </section>
+        <section id="questions" aria-labelledby="follow-up" className="no-print tile">
+          {questions(why.status === 'done' ? why.why : null)}
+        </section>
+      </div>
     </article>
   );
 }
@@ -187,7 +206,7 @@ function DossierHeader({ data, query }: { data: AnalyzeResponse; query: string }
   }
 
   return (
-    <header className="pb-6 pt-8 sm:pt-10">
+    <header className="pb-5 pt-6 sm:pt-8">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex min-w-0 items-center gap-4 sm:gap-6">
           <CoinLogo url={asset.logoUrl} symbol={asset.symbol} size={64} className="max-sm:!h-12 max-sm:!w-12" />
@@ -197,7 +216,7 @@ function DossierHeader({ data, query }: { data: AnalyzeResponse; query: string }
               {asset.rank ? <span>Rank {asset.rank}</span> : null}
               {asset.chain ? <span>{asset.chain}</span> : null}
             </p>
-            <h1 id="dossier-title" className="display mt-2 truncate text-44 text-ink sm:text-60">
+            <h1 id="dossier-title" className="display mt-1 truncate pb-1 text-44 text-ink sm:text-60">
               {asset.name}
             </h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 text-13 text-ink-3">
@@ -224,10 +243,10 @@ function DossierHeader({ data, query }: { data: AnalyzeResponse; query: string }
         </div>
 
         <div className="shrink-0 sm:text-right">
-          <p className="num text-44 leading-none text-ink max-sm:text-32">{asset.price === null ? <span className="text-18 text-ink-3">Price not reported</span> : formatPrice(asset.price)}</p>
-          <p className={`num mt-2 text-16 ${changeColor(asset.percentChange24h)}`}>
+          <p className="display num text-44 leading-none text-ink sm:text-60">{asset.price === null ? <span className="text-18 text-ink-3">Price not reported</span> : formatPrice(asset.price)}</p>
+          <p className={`num mt-2 text-18 font-semibold ${changeColor(asset.percentChange24h)}`}>
             {asset.percentChange24h === null ? '24h change not reported' : `${formatPercent(asset.percentChange24h)} in 24h`}
-            {delta !== null ? <span className="text-ink-3"> ({signedPrice(delta)})</span> : null}
+            {delta !== null ? <span className="font-normal text-ink-3"> ({signedPrice(delta)})</span> : null}
           </p>
         </div>
       </div>
@@ -258,8 +277,8 @@ function DossierHeader({ data, query }: { data: AnalyzeResponse; query: string }
   );
 }
 
-/** Every reading on one line, each a link to where it is explained. */
-function Glance({ data, why, signal, group }: { data: AnalyzeResponse; why: WhyState; signal: SignalState; group: ResilienceState }) {
+/** The other readings, each a link to where it is explained. */
+function Glance({ data, signal, group }: { data: AnalyzeResponse; signal: SignalState; group: ResilienceState }) {
   const { asset, analysis } = data;
   const loadingSignal = signal.status === 'loading';
   const read = signal.status === 'done' && signal.data.status === 'ok' ? signal.data.reading : null;
@@ -267,60 +286,49 @@ function Glance({ data, why, signal, group }: { data: AnalyzeResponse; why: WhyS
   const board = group.status === 'done' ? group.board : null;
   const place = volatility !== null && board ? placeInGroup(groupSymbol(data.history), volatility, board) : null;
   const times = timesNormal(asset.percentChange24h, volatility);
-  const none = { value: 'No verified history', className: 'text-ink-3', note: 'Not scored' };
+  const none = { value: 'Not scored', note: 'No verified history' };
 
-  const cells: Array<{ href: string; label: string; loading?: boolean; value: string; className: string; note: string }> = [
-    why.status === 'done' || why.status === 'loading'
-      ? {
-          href: '#why',
-          label: 'Why it moved',
-          loading: why.status === 'loading',
-          value: why.status === 'done' ? why.why.short : '',
-          className: 'text-ink',
-          note: why.status === 'done' && why.why.move?.isDistinct ? `From ${new Date(why.why.move.start * 1000).toISOString().slice(11, 16)} UTC` : 'Last 24 hours'
-        }
-      : { href: '#reading', label: 'Reading', value: analysis.primary.title, className: TONE_TEXT[analysis.primary.tone], note: 'Last 24 hours' },
-    {
-      href: '#resilience',
-      label: "Today's size",
-      loading: loadingSignal,
-      ...(times === null ? none : { value: `${times.toFixed(1)}× normal`, className: times >= 2 ? 'text-caution' : 'text-ink', note: describeSize(times) })
-    },
+  const cells: Array<{ href: string; label: string; loading?: boolean; value: string; skin?: string; note: string }> = [
     {
       href: '#trend',
       label: 'Trend',
       loading: loadingSignal,
       ...(read
-        ? { value: read.label, className: read.score >= 15 ? 'text-pos' : read.score <= -15 ? 'text-neg' : 'text-ink', note: `Score ${read.score > 0 ? '+' : ''}${read.score} on a ±100 scale` }
+        ? { value: read.label, skin: read.score >= 15 ? 'tile-up' : read.score <= -15 ? 'tile-down' : '', note: `${read.score > 0 ? '+' : ''}${read.score} on a ±100 scale` }
         : none)
+    },
+    {
+      href: '#resilience',
+      label: "Today's size",
+      loading: loadingSignal,
+      ...(times === null ? none : { value: `${times.toFixed(1)}× normal`, note: sentence(describeSize(times)) })
     },
     {
       href: '#resilience',
       label: 'Resilience',
       loading: loadingSignal || group.status === 'loading',
-      ...(place ? { value: BAND_LABEL[place.band], className: 'text-ink', note: `Calmer than ${place.wilder} of ${place.others}` } : volatility === null ? none : { value: 'Unavailable', className: 'text-ink-3', note: 'Group not loaded' })
-    }
+      ...(place ? { value: BAND_LABEL[place.band], note: `Calmer than ${place.wilder} of ${place.others} coins` } : volatility === null ? none : { value: 'Unavailable', note: 'Group not loaded' })
+    },
+    { href: '#reading', label: 'Reading', value: analysis.primary.title, note: 'From the last 24 hours' }
   ];
 
   return (
-    <nav aria-label="Readings at a glance" className="mb-6">
-      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-[6px] border border-line bg-line lg:grid-cols-4">
+    <nav aria-label="Readings at a glance">
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {cells.map((c) => (
-          <li key={c.label} className="min-w-0 bg-surface">
-            <a href={c.href} className="block h-full px-4 py-4 transition-colors duration-state hover:bg-raised sm:px-5" aria-busy={c.loading || undefined}>
-              <span className="over block">{c.label}</span>
+          <li key={c.label} className="flex min-w-0">
+            <a href={c.href} className={`tile tile-link flex min-h-[140px] w-full flex-col ${c.loading ? '' : (c.skin ?? '')}`} aria-busy={c.loading || undefined}>
+              <span className="over">{c.label}</span>
               {c.loading ? (
-                <span className="mt-2 block" aria-label="Loading">
-                  <span className="skeleton block h-6 w-28 max-w-full" />
+                <span className="mt-auto" aria-label="Loading">
+                  <span className="skeleton block h-7 w-28 max-w-full" />
                   <span className="skeleton mt-2 block h-4 w-20" />
                 </span>
               ) : (
-                <>
-                  <span className={`mt-2 block truncate text-16 font-medium leading-6 sm:text-18 ${c.className}`} title={c.value}>
-                    {c.value}
-                  </span>
-                  <span className="mt-2 block truncate text-13 leading-4 text-ink-3">{c.note}</span>
-                </>
+                <span className="mt-auto pt-3">
+                  <span className="block text-18 font-bold leading-6 tracking-[-0.02em] text-ink sm:text-24">{c.value}</span>
+                  <span className="mt-1 block text-14 text-ink-3">{c.note}</span>
+                </span>
               )}
             </a>
           </li>
@@ -329,6 +337,8 @@ function Glance({ data, why, signal, group }: { data: AnalyzeResponse; why: WhyS
     </nav>
   );
 }
+
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Section index that stays under the masthead and marks the section in view. */
 function SectionIndex() {
@@ -363,24 +373,19 @@ function SectionIndex() {
   }, [current]);
 
   return (
-    <nav aria-label="Dossier sections" className="no-print sticky top-16 z-30 -mx-5 border-y border-line bg-canvas/95 backdrop-blur-md sm:-mx-8">
-      <ol className="scroller relative flex gap-1 px-5 sm:px-8">
-        {DOSSIER_SECTIONS.map((s, i) => (
+    <nav aria-label="Dossier sections" className="no-print sticky top-16 z-30 -mx-4 bg-canvas/95 backdrop-blur-md sm:-mx-8">
+      <ol className="scroller relative flex gap-1 px-4 py-2 sm:px-8">
+        {DOSSIER_SECTIONS.map((s) => (
           <li key={s.id} className="shrink-0">
             <a
               href={`#${s.id}`}
               data-index={s.id}
               aria-current={current === s.id ? 'location' : undefined}
-              className={`relative inline-flex h-12 items-center gap-2 px-3 text-14 transition-colors duration-state ${
-                current === s.id ? 'text-ink' : 'text-ink-3 hover:text-ink-2'
+              className={`inline-flex h-11 items-center rounded-full px-4 text-14 font-medium transition-colors duration-state ${
+                current === s.id ? 'bg-raised text-ink' : 'text-ink-3 hover:text-ink'
               }`}
             >
-              <span className="num text-12 text-ink-3">{String(i + 1).padStart(2, '0')}</span>
               {s.label}
-              <span
-                aria-hidden="true"
-                className={`absolute inset-x-3 bottom-0 h-px origin-left bg-accent transition-transform duration-state ease-out ${current === s.id ? 'scale-x-100' : 'scale-x-0'}`}
-              />
             </a>
           </li>
         ))}
@@ -406,21 +411,21 @@ function Reading({ data }: { data: AnalyzeResponse }) {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
       <div className="lg:col-span-8">
         <p className="over flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span>02 · Primary reading</span>
+          <span>What the figures say</span>
           <span className={confidence.className}>{confidence.text}</span>
         </p>
-        <h2 id="reading-title" className={`display mt-4 text-32 sm:text-44 ${TONE_TEXT[analysis.primary.tone]}`}>
+        <h2 id="reading-title" className={`display mt-2 text-32 sm:text-44 ${TONE_TEXT[analysis.primary.tone]}`}>
           {analysis.primary.title}
         </h2>
-        <p className="mt-6 max-w-prose text-18 text-ink">{analysis.verdict}</p>
+        <p className="mt-4 max-w-prose text-18 text-ink">{analysis.verdict}</p>
         <p className="mt-4 max-w-prose text-16 text-ink-2">{analysis.primary.explanation}</p>
       </div>
-      <dl className="grid content-start gap-px self-start border-y border-line bg-line lg:col-span-4">
+      <dl className="grid content-start gap-6 self-start lg:col-span-4">
         {supporting.map(({ role, driver }) => (
-          <div key={role} className="bg-canvas py-5">
+          <div key={role} className="min-w-0">
             <dt className="over flex items-center gap-2">
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${TONE_RULE[driver.tone]}`} />
               {role}
@@ -462,37 +467,33 @@ function Figures({ data }: { data: AnalyzeResponse }) {
   const dex = asset.dex;
 
   return (
-    <dl className="grid grid-cols-2 gap-px border-y border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
+    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
       <Figure
-        className="bg-canvas"
         label="7d change"
         value={formatPercent(asset.percentChange7d)}
         sub={asset.percentChange30d !== null ? `${formatPercent(asset.percentChange30d)} in 30d` : null}
         subClass={changeColor(asset.percentChange30d)}
       />
       <Figure
-        className="bg-canvas"
         label="1h change"
         value={formatPercent(asset.percentChange1h)}
       />
       <Figure
-        className="bg-canvas"
         label="Market cap"
         value={formatCompactUsd(asset.marketCap)}
         sub={asset.fullyDilutedMarketCap !== null ? `${formatCompactUsd(asset.fullyDilutedMarketCap)} diluted` : null}
       />
       <Figure
-        className="bg-canvas"
         label="24h volume"
         value={formatCompactUsd(asset.volume24h)}
         sub={asset.volumeChange24h !== null ? `${formatPercent(asset.volumeChange24h)} vs prior` : null}
         subClass={changeColor(asset.volumeChange24h)}
       />
       {dex ? (
-        <Figure className="col-span-2 bg-canvas lg:col-span-1" label="Pool liquidity" value={formatCompactUsd(dex.liquidityUsd)} sub={dex.quoteSymbol ? `${asset.symbol}/${dex.quoteSymbol} pool` : null} />
+        <Figure className="max-sm:col-span-2" label="Pool liquidity" value={formatCompactUsd(dex.liquidityUsd)} sub={dex.quoteSymbol ? `${asset.symbol}/${dex.quoteSymbol} pool` : null} />
       ) : (
         <Figure
-          className="col-span-2 bg-canvas lg:col-span-1"
+          className="max-sm:col-span-2"
           label="Volume / cap"
           value={formatRatio(asset.volumeToMarketCap)}
           sub={turnover === 'unknown' ? null : `${turnover} turnover`}
@@ -507,8 +508,8 @@ function Figures({ data }: { data: AnalyzeResponse }) {
 function Evidence({ evidence }: { evidence: EvidenceReport }) {
   return (
     <div>
-      <div className="py-6">
-        <h3 className="text-16 font-medium text-ink">Observed</h3>
+      <div className="pb-8">
+        <h3 className="text-16 font-semibold text-ink">Observed</h3>
         <p className="mt-1 text-13 text-ink-3">Reported by the data provider. No interpretation.</p>
         <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-6">
           {evidence.observed.map((fact) => (
@@ -520,17 +521,17 @@ function Evidence({ evidence }: { evidence: EvidenceReport }) {
         </dl>
       </div>
 
-      <div className="grid grid-cols-1 gap-px border-y border-line bg-line md:grid-cols-2">
-        <ReasonList title="Consistent with the reading" items={evidence.supporting} empty="No observation strongly backs the reading." tone="bg-pos" className="md:pr-8" />
-        <ReasonList title="Cuts against it" items={evidence.opposing} empty="Nothing in the data contradicts the reading." tone="bg-neg" className="md:pl-8" />
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+        <ReasonList title="Consistent with the reading" items={evidence.supporting} empty="No observation strongly backs the reading." tone="bg-pos" />
+        <ReasonList title="Cuts against it" items={evidence.opposing} empty="Nothing in the data contradicts the reading." tone="bg-neg" />
       </div>
 
-      <div className="grid grid-cols-1 gap-px border-b border-line bg-line md:grid-cols-2">
-        <div className="bg-canvas py-6 md:pr-8">
-          <h3 className="text-16 font-medium text-ink">What would change this reading</h3>
+      <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2">
+        <div>
+          <h3 className="text-16 font-semibold text-ink">What would change this reading</h3>
           <p className="mt-1 text-13 text-ink-3">Interpretation, not a forecast.</p>
           <p className="mt-3 text-14 text-ink-2">{evidence.invalidation}</p>
-          <h3 className="mt-6 text-16 font-medium text-ink">Worth re-checking</h3>
+          <h3 className="mt-6 text-16 font-semibold text-ink">Worth re-checking</h3>
           <ul className="mt-3 space-y-2">
             {evidence.watchNext.map((item) => (
               <li key={item} className="text-14 text-ink-2">
@@ -539,8 +540,8 @@ function Evidence({ evidence }: { evidence: EvidenceReport }) {
             ))}
           </ul>
         </div>
-        <div className="bg-canvas py-6 md:pl-8">
-          <h3 className="text-16 font-medium text-ink">Outside the data</h3>
+        <div>
+          <h3 className="text-16 font-semibold text-ink">Outside the data</h3>
           <p className="mt-1 text-13 text-ink-3">Market data cannot show these. If one of them is the real cause, this dossier will not see it.</p>
           <ul className="mt-3 space-y-2">
             {evidence.outsideData.map((item) => (
@@ -556,10 +557,10 @@ function Evidence({ evidence }: { evidence: EvidenceReport }) {
   );
 }
 
-function ReasonList({ title, items, empty, tone, className }: { title: string; items: string[]; empty: string; tone: string; className: string }) {
+function ReasonList({ title, items, empty, tone }: { title: string; items: string[]; empty: string; tone: string }) {
   return (
-    <div className={`bg-canvas py-6 ${className}`}>
-      <h3 className="flex items-center gap-2 text-16 font-medium text-ink">
+    <div>
+      <h3 className="flex items-center gap-2 text-16 font-semibold text-ink">
         <span aria-hidden="true" className={`h-2 w-2 rounded-full ${tone}`} />
         {title}
       </h3>
@@ -590,7 +591,7 @@ function MarketContextPanel({ data }: { data: AnalyzeResponse }) {
 
   return (
     <div>
-      <h3 className="text-16 font-medium text-ink">Market context</h3>
+      <h3 className="text-16 font-semibold text-ink">Market context</h3>
       <p className="mt-1 text-13 text-ink-3">Whether the move is this asset or the whole market.</p>
       {context === null ? (
         <div className="mt-4 space-y-3" aria-label="Loading market context">

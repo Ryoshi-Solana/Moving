@@ -11,7 +11,7 @@ import { checkRateLimit, clientKeyFromHeaders } from '@/lib/rate-limit';
 import { resolveAsset } from '@/services/resolve-asset';
 import { getSignal } from '@/services/bias';
 import { getWhy } from '@/services/why-report';
-import type { AssetSnapshot, DriverTone, SignalResponse, WhyReport } from '@/types';
+import type { AssetSnapshot, SignalResponse, WhyReport } from '@/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,9 +20,10 @@ const CARD_LIMIT_PER_MINUTE = 20;
 const SIZE = { width: 1200, height: 630 };
 
 const INK = '#EEF4FC';
-const INK2 = '#B2C0D6';
-const INK3 = '#8E9EB8';
-const TONE: Record<DriverTone, string> = { positive: '#7CC0FF', negative: '#FF8A73', caution: INK, neutral: INK };
+const INK2 = '#B8C7DD';
+const INK3 = '#9EAFCB';
+const UP = '#7CC0FF';
+const DOWN = '#FF927C';
 
 /**
  * GET /api/card?q=SOL
@@ -40,14 +41,14 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   let asset: AssetSnapshot | null = null;
-  let reading: { title: string; tone: DriverTone } | null = null;
+  let reading: { title: string } | null = null;
   let signal: SignalResponse | null = null;
   let why: WhyReport | null = null;
   try {
     const query = sanitizeQuery(new URL(request.url).searchParams.get('q'));
     asset = await resolveAsset(query);
     const analysis = analyze(asset);
-    reading = { title: analysis.primary.title, tone: analysis.primary.tone };
+    reading = { title: analysis.primary.title };
     const source = historySourceFor(asset);
     if (source && asset.price !== null) {
       const inTime = <T,>(work: Promise<T>) => Promise.race([work, new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000))]);
@@ -74,16 +75,14 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 /** Read once per instance. The files are traced into the build from this literal path. */
-let fonts: Promise<Array<{ name: string; data: Buffer; weight: 400; style: 'normal' | 'italic' }>> | null = null;
+let fonts: Promise<Array<{ name: string; data: Buffer; weight: 400 | 700; style: 'normal' }>> | null = null;
 function loadFonts() {
   fonts ??= Promise.all([
     readFile(join(process.cwd(), 'assets/fonts/Geist-Regular.ttf')),
-    readFile(join(process.cwd(), 'assets/fonts/InstrumentSerif-Regular.ttf')),
-    readFile(join(process.cwd(), 'assets/fonts/InstrumentSerif-Italic.ttf'))
-  ]).then(([geist, serif, italic]) => [
-    { name: 'Geist', data: geist, weight: 400, style: 'normal' },
-    { name: 'Serif', data: serif, weight: 400, style: 'normal' },
-    { name: 'Serif', data: italic, weight: 400, style: 'italic' }
+    readFile(join(process.cwd(), 'assets/fonts/Geist-Bold.ttf'))
+  ]).then(([regular, bold]) => [
+    { name: 'Geist', data: regular, weight: 400, style: 'normal' },
+    { name: 'Geist', data: bold, weight: 700, style: 'normal' }
   ]);
   return fonts;
 }
@@ -111,7 +110,7 @@ const frame = {
   flexDirection: 'column' as const,
   justifyContent: 'space-between',
   padding: '56px 64px',
-  background: 'radial-gradient(circle at 88% 0%, #14305A 0%, #070E1C 55%)',
+  background: '#09111F',
   color: INK,
   fontFamily: 'Geist'
 };
@@ -120,7 +119,7 @@ function Brand() {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
       <Mark size={44} />
-      <div style={{ display: 'flex', fontSize: 30, letterSpacing: 6 }}>MOVING</div>
+      <div style={{ display: 'flex', fontSize: 30, fontWeight: 700, letterSpacing: 3 }}>MOVING</div>
     </div>
   );
 }
@@ -130,29 +129,30 @@ function brandCard() {
     <div style={frame}>
       <Brand />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-        <div style={{ display: 'flex', fontFamily: 'Serif', fontSize: 132, lineHeight: 1, letterSpacing: -3 }}>
-          Why is this coin<span style={{ fontStyle: 'italic', color: '#7CC0FF', marginLeft: 30 }}>moving?</span>
+        <div style={{ display: 'flex', flexDirection: 'column', fontWeight: 700, fontSize: 136, lineHeight: 0.98, letterSpacing: -7 }}>
+          <span>Why is this</span>
+          <span>coin moving?</span>
         </div>
         <div style={{ display: 'flex', fontSize: 30, color: INK2 }}>The price, the evidence, and what it cannot tell you.</div>
       </div>
-      <div style={{ display: 'flex', fontSize: 24, color: INK3, letterSpacing: 3 }}>WHYMOVING.FUN</div>
+      <div style={{ display: 'flex', fontSize: 24, color: INK3, letterSpacing: 0 }}>whymoving.fun</div>
     </div>
   );
 }
 
-function Cell({ label, value, color }: { label: string; value: string; color: string }) {
+function Cell({ label, value, color, ink = INK }: { label: string; value: string; color?: string; ink?: string }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 4, padding: '20px 26px', borderRadius: 14, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
-      <div style={{ display: 'flex', fontSize: 18, letterSpacing: 4, color: INK3 }}>{label}</div>
-      <div style={{ display: 'flex', fontFamily: 'Serif', fontSize: value.length > 24 ? 40 : 48, lineHeight: 1.1, color }}>{value}</div>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 6, padding: '24px 30px', borderRadius: 32, color: ink, background: color ?? '#13203A' }}>
+      <div style={{ display: 'flex', fontSize: 22, opacity: 0.8 }}>{label}</div>
+      <div style={{ display: 'flex', fontWeight: 700, letterSpacing: -1.5, fontSize: value.length > 22 ? 34 : 44, lineHeight: 1.1 }}>{value}</div>
     </div>
   );
 }
 
-function assetCard(asset: AssetSnapshot, reading: { title: string; tone: DriverTone }, signal: SignalResponse | null, why: WhyReport | null) {
+function assetCard(asset: AssetSnapshot, reading: { title: string }, signal: SignalResponse | null, why: WhyReport | null) {
   const change = asset.percentChange24h;
   const bias = signal?.status === 'ok' ? signal.reading : null;
-  const biasColor = !bias ? INK3 : bias.score >= 15 ? TONE.positive : bias.score <= -15 ? TONE.negative : INK;
+  const trendTile = bias && bias.score >= 15 ? UP : bias && bias.score <= -15 ? DOWN : undefined;
   const quoted = asset.lastUpdated ? new Date(asset.lastUpdated) : null;
   const stamp = quoted && !Number.isNaN(quoted.getTime()) ? `${quoted.toISOString().slice(0, 16).replace('T', ' ')} UTC` : 'time not reported';
   return (
@@ -164,25 +164,25 @@ function assetCard(asset: AssetSnapshot, reading: { title: string; tone: DriverT
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 20 }}>
-          <div style={{ display: 'flex', fontFamily: 'Serif', fontSize: 104, lineHeight: 1, letterSpacing: -2 }}>{asset.name.length > 20 ? `${asset.name.slice(0, 19)}…` : asset.name}</div>
+          <div style={{ display: 'flex', fontWeight: 700, fontSize: asset.name.length > 14 ? 72 : 100, lineHeight: 1, letterSpacing: -5 }}>{asset.name.length > 20 ? `${asset.name.slice(0, 19)}…` : asset.name}</div>
           <div style={{ display: 'flex', fontSize: 34, color: INK2 }}>{asset.symbol}</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 24 }}>
-          <div style={{ display: 'flex', fontSize: 64, letterSpacing: -2 }}>{formatPrice(asset.price)}</div>
-          <div style={{ display: 'flex', fontSize: 40, color: change === null ? INK3 : change >= 0 ? TONE.positive : TONE.negative }}>
+          <div style={{ display: 'flex', fontSize: 60, letterSpacing: -2 }}>{formatPrice(asset.price)}</div>
+          <div style={{ display: 'flex', fontWeight: 700, fontSize: 60, letterSpacing: -2, color: change === null ? INK3 : change >= 0 ? UP : DOWN }}>
             {change === null ? '24h n/a' : `${formatPercent(change)} 24h`}
           </div>
         </div>
       </div>
 
       <div style={{ display: 'flex', gap: 24 }}>
-        {why ? <Cell label="WHY IT MOVED" value={why.short} color={INK} /> : <Cell label="READING" value={reading.title} color={TONE[reading.tone]} />}
-        <Cell label="TREND" value={bias ? `${bias.label} ${bias.score > 0 ? '+' : ''}${bias.score}` : 'No verified history'} color={biasColor} />
+        {why ? <Cell label="Why it moved" value={why.short} /> : <Cell label="Reading" value={reading.title} />}
+        <Cell label="Trend" value={bias ? `${bias.label} ${bias.score > 0 ? '+' : ''}${bias.score}` : 'No verified history'} color={trendTile} ink={trendTile ? '#071428' : INK} />
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 22, color: INK3 }}>
         <div style={{ display: 'flex' }}>{`${asset.dataSource ?? 'CoinMarketCap'} · ${stamp}`}</div>
-        <div style={{ display: 'flex', letterSpacing: 3 }}>WHYMOVING.FUN</div>
+        <div style={{ display: 'flex', letterSpacing: 0 }}>whymoving.fun</div>
       </div>
     </div>
   );

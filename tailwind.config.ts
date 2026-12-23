@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * MOVING design tokens — "The Briefing". See docs/design-direction.md.
+ * MOVING design tokens — "The Answer". See docs/design-direction.md.
  *
  * Two themes (dark default, light) share one set of tokens, defined as RGB
  * channels in app/globals.css so every utility keeps working with opacity.
@@ -38,9 +38,7 @@ const config: Config = {
         'series-4': 'rgb(var(--c-series-4) / <alpha-value>)'
       },
       fontFamily: {
-        display: ['var(--font-display)', 'ui-serif', 'Georgia', 'serif'],
-        sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        mono: ['var(--font-mono)', 'ui-monospace', 'monospace']
+        sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif']
       },
       // The whole type scale. Nothing else is used.
       fontSize: {
@@ -52,12 +50,15 @@ const config: Config = {
         24: ['24px', { lineHeight: '28px' }],
         32: ['32px', { lineHeight: '36px' }],
         44: ['44px', { lineHeight: '44px' }],
+        52: ['52px', { lineHeight: '50px' }],
         60: ['60px', { lineHeight: '58px' }],
-        88: ['88px', { lineHeight: '84px' }]
+        76: ['76px', { lineHeight: '72px' }],
+        88: ['88px', { lineHeight: '84px' }],
+        // The lead story's figure on wide screens only.
+        132: ['132px', { lineHeight: '116px' }]
       },
       letterSpacing: {
-        display: '-0.02em',
-        over: '0.08em'
+        display: '-0.04em'
       },
       maxWidth: {
         shell: '1280px',

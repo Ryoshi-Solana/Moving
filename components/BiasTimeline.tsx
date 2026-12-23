@@ -12,7 +12,7 @@ const H = 96;
 const day = (t: number) => new Date(t * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 /** How the bias read on each recent day, against price, and what followed each change. */
-export function BiasTimeline({ timeline, symbol }: { timeline: Timeline; symbol: string }) {
+export function BiasTimeline({ timeline }: { timeline: Timeline }) {
   const { points, changes } = timeline;
   const closes = points.map((p) => p.close);
   const min = Math.min(...closes);
@@ -22,9 +22,8 @@ export function BiasTimeline({ timeline, symbol }: { timeline: Timeline; symbol:
   const count = (side: BiasSide) => points.filter((p) => p.side === side).length;
 
   return (
-    <div className="mt-12">
-      <h3 className="text-16 font-medium text-ink">How the reading has moved</h3>
-      <p className="mt-1 text-13 text-ink-3">The last {points.length} days of {symbol}: closing price above, what the rule read below.</p>
+    <div>
+      <p className="text-14 text-ink-3">Closing price above, what the rule read below.</p>
       <div
         className="mt-4"
         role="img"
