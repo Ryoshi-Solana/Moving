@@ -19,10 +19,10 @@ export const dynamic = 'force-dynamic';
 const CARD_LIMIT_PER_MINUTE = 20;
 const SIZE = { width: 1200, height: 630 };
 
-const INK = '#F3F2F8';
-const INK2 = '#B9B8CB';
-const INK3 = '#9392A8';
-const TONE: Record<DriverTone, string> = { positive: '#45D68F', negative: '#F2707A', caution: '#E9B44C', neutral: INK };
+const INK = '#EEF4FC';
+const INK2 = '#B2C0D6';
+const INK3 = '#8E9EB8';
+const TONE: Record<DriverTone, string> = { positive: '#7CC0FF', negative: '#FF8A73', caution: INK, neutral: INK };
 
 /**
  * GET /api/card?q=SOL
@@ -111,7 +111,7 @@ const frame = {
   flexDirection: 'column' as const,
   justifyContent: 'space-between',
   padding: '56px 64px',
-  background: 'radial-gradient(circle at 88% 0%, #12233d 0%, #0A0A12 55%)',
+  background: 'radial-gradient(circle at 88% 0%, #14305A 0%, #070E1C 55%)',
   color: INK,
   fontFamily: 'Geist'
 };
@@ -131,7 +131,7 @@ function brandCard() {
       <Brand />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         <div style={{ display: 'flex', fontFamily: 'Serif', fontSize: 132, lineHeight: 1, letterSpacing: -3 }}>
-          Why is this coin<span style={{ fontStyle: 'italic', color: '#8CC4FC', marginLeft: 30 }}>moving?</span>
+          Why is this coin<span style={{ fontStyle: 'italic', color: '#7CC0FF', marginLeft: 30 }}>moving?</span>
         </div>
         <div style={{ display: 'flex', fontSize: 30, color: INK2 }}>The price, the evidence, and what it cannot tell you.</div>
       </div>

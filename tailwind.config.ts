@@ -6,11 +6,11 @@ import type { Config } from 'tailwindcss';
  * Two themes (dark default, light) share one set of tokens, defined as RGB
  * channels in app/globals.css so every utility keeps working with opacity.
  * Colour only ever carries meaning:
- *   accent   — interactive (links, focus, selection, primary action)
- *   pos      — up / supports the reading
- *   neg      — down / cuts against it
- *   caution  — partial data, delayed quotes, withheld history
- * Every text token is ≥ 4.9:1 on every surface, in both themes.
+ *   accent   — ice blue: interactive (links, focus, selection, primary action)
+ *   pos      — the same ice blue: up / supports the reading
+ *   neg      — coral: down / cuts against it
+ *   caution  — full-strength text: partial data, delayed quotes, withheld history
+ * Every text token is ≥ 4.5:1 on every surface, in both themes.
  */
 const config: Config = {
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],

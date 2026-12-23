@@ -18,6 +18,8 @@ const EMPTY: Load = { status: 'empty' };
 const ORDINAL = ['First', 'Second', 'Third', 'Fourth'];
 /** One line colour per slot; end labels name the lines, so colour is never the only cue. */
 const COLORS = [CHART.ink, CHART.accent, CHART.series3, CHART.series4];
+/** Dashed where the palette runs out of hues, so no two lines rely on shade alone. */
+const DASHES = [undefined, undefined, undefined, '6 4'];
 const HEAD_TONE = ['text-ink', 'text-accent', 'text-series-3', 'text-series-4'];
 
 function byKey<T>(queries: string[], make: (q: string) => T): Partial<Record<CompareKey, T>> {
@@ -160,7 +162,7 @@ export function Compare({ initial }: { initial: string[] }) {
         {keys.map((key, i) => (
           <div key={key}>
             <div className="mb-3 flex min-h-[32px] items-center gap-2">
-              <span aria-hidden="true" className="h-0.5 w-4" style={{ background: COLORS[i] }} />
+              <span aria-hidden="true" className="w-4 border-t-2" style={{ borderColor: COLORS[i], borderStyle: DASHES[i] ? 'dashed' : 'solid' }} />
               <p className="over">{ORDINAL[i]} coin</p>
               {count > 2 ? (
                 <button type="button" onClick={() => remove(i)} className="btn btn-ghost btn-sm ml-auto">
@@ -428,10 +430,12 @@ function RebasedChart({ series, range, width }: { series: Series[]; range: Histo
                 d={s.points.map((p, j) => `${j ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.pct).toFixed(1)}`).join('')}
                 fill="none"
                 stroke={COLORS[i]}
+                strokeDasharray={DASHES[i]}
                 strokeWidth={1.6}
                 strokeLinejoin="round"
-                pathLength={1}
-                className="draw"
+                // The drawing-in effect is itself a dash, so a dashed line fades in instead.
+                pathLength={DASHES[i] ? undefined : 1}
+                className={DASHES[i] ? 'fade' : 'draw'}
               />
               <text x={W - P.r + 8} y={(ends[i] ?? 0) + 4} className="num" fill={COLORS[i]} style={{ fontSize: 12 }}>
                 {s.symbol}
