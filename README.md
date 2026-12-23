@@ -111,6 +111,10 @@ record, regenerated with `node --experimental-strip-types scripts/study-burst.ts
 <cache folder>` (needs network). Release dates in `lib/us-releases.ts` run to the
 end of 2027 and need extending after that.
 
+**The front page** (`lib/stories.ts`, `services/front-stories.ts`, `/api/stories`) runs that same
+explanation on Bitcoin and the largest movers among well-known coins listed on Coinbase, and shows six of
+them. The result is shared for a few minutes, so visitors do not add upstream requests.
+
 Resilience (`lib/resilience.ts`) ranks a coin's 30-day daily volatility against
 the 30 most traded Coinbase coins, rebuilt hourly by `services/resilience-board.ts`.
 Unlike the trend score it held up on data it was not chosen on: since 2024 the calmest

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 
 import { RecordBars, ResilienceStrip } from '@/components/ResilienceStrip';
-import { SectionHead } from '@/components/ui';
+import { TileHead } from '@/components/ui';
 import type { ResilienceState, SignalState } from '@/components/useReadings';
 import { formatPercent } from '@/lib/format';
 import { BAND_LABEL, describeSize, placeInGroup, timesNormal } from '@/lib/resilience';
@@ -52,13 +52,13 @@ const CAVEAT: Record<ResilienceBand, string> = {
 export function Resilience({ asset, signal, group, member }: { asset: AssetSnapshot; member: string | null; signal: SignalState; group: ResilienceState }) {
   return (
     <div>
-      <SectionHead id="resilience-title" index="05" title="Resilience" aside="How calm this coin is next to the most traded coins" />
-      <div className="pt-6">{body()}</div>
+      <TileHead id="resilience-title" title="Resilience" note="How calm it is next to the most traded coins" />
+      <div className="pt-5">{body()}</div>
     </div>
   );
 
   function body() {
-    if (signal.status === 'loading' || group.status === 'loading') return <div className="skeleton h-[640px] w-full sm:h-[480px] lg:h-[360px]" role="status" aria-label="Loading resilience" />;
+    if (signal.status === 'loading' || group.status === 'loading') return <div className="skeleton h-[480px] w-full" role="status" aria-label="Loading resilience" />;
     const volatility = signal.status === 'done' ? signal.data.volatility : null;
     if (volatility === null) return <p className="max-w-prose text-16 text-ink-2">This needs 30 days of verified daily history, which this asset does not have right now.</p>;
     if (!group.board) return <p className="max-w-prose text-16 text-ink-2">The comparison group could not be loaded just now. The rest of the dossier is unaffected.</p>;
@@ -71,30 +71,31 @@ function Loaded({ asset, member, volatility, board }: { asset: AssetSnapshot; me
   const times = timesNormal(asset.percentChange24h, volatility);
   const record = RECORD[place.band];
   return (
-    <div className="fade grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
-      <div className="min-w-0 lg:col-span-5">
-        <p className="display text-44 text-ink sm:text-60">{BAND_LABEL[place.band]}</p>
-        <p className="mt-4 max-w-[44ch] text-16 text-ink-2">
+    <div className="fade">
+      <div>
+        <p className="display text-44 text-ink sm:text-52">{BAND_LABEL[place.band]}</p>
+        <p className="mt-4 text-16 text-ink-2">
           {asset.symbol} swings less than <span className="num text-ink">{place.wilder}</span> of the {place.others} {place.inGroup ? 'other ' : ''}most traded coins. A normal day moves it about{' '}
           <span className="num text-ink">±{(volatility * 100).toFixed(1)}%</span>.
         </p>
         {times !== null ? (
-          <p className="mt-4 max-w-[44ch] text-16 text-ink-2">
+          <p className="mt-4 text-16 text-ink-2">
             The last 24 hours moved it <span className="num text-ink">{formatPercent(asset.percentChange24h)}</span>, which is <span className="num text-ink">{times.toFixed(1)}×</span> that size:{' '}
             {describeSize(times)}.
           </p>
         ) : null}
         {place.inGroup ? null : (
-          <p className="mt-4 max-w-[44ch] border-l-2 border-caution pl-4 text-14 text-ink-2">
+          <p className="mt-4 border-l-2 border-caution pl-4 text-14 text-ink-2">
             {asset.symbol} is not one of these {board.coins.length} coins, so the record beside this was measured on a different kind of coin. Read it with care.
           </p>
         )}
       </div>
-      <div className="min-w-0 lg:col-span-7">
+      <div className="mt-6">
         <ResilienceStrip board={board} mark={{ symbol: asset.symbol, volatility, member }} />
-        <p className="mb-4 mt-8 text-14 text-ink">{record.text}</p>
+        <h3 className="mt-8 text-18 font-semibold text-ink">What calm and wild coins did next</h3>
+        <p className="mb-4 mt-1 text-16 text-ink-2">{record.text}</p>
         <RecordBars rows={record.rows} />
-        <p className="mt-6 max-w-prose text-13 text-ink-3">
+        <p className="mt-6 text-14 text-ink-3">
           The line marks 50%, what chance alone would give. {CAVEAT[place.band]}{' '}
           <Link href="/methodology#resilience" className="link">
             How this was tested

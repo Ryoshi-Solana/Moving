@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Segmented } from '@/components/Segmented';
-import { changeColor, SectionHead } from '@/components/ui';
+import { changeColor, TileHead } from '@/components/ui';
 import { HISTORY_RANGES, historyQuery, summarizeCandles } from '@/lib/history';
 import { formatCompactUsd, formatPercent, formatPrice } from '@/lib/format';
 import { CHART } from '@/lib/chart-colors';
@@ -115,21 +115,24 @@ export function PriceChart({
 
   return (
     <div>
-      <SectionHead
+      <TileHead
         id="price-title"
-        index="03"
-        title="Price history"
-        aside={
+        title="Price"
+        note={
           summary && data?.status === 'verified' ? (
-            <span className={`num ${changeColor(summary.changePct)}`}>
+            <span className={`num font-medium ${changeColor(summary.changePct)}`}>
               {formatPercent(summary.changePct)} {coverageLabel(candles, data.interval, range)}
             </span>
-          ) : null
+          ) : (
+            <>&nbsp;</>
+          )
+        }
+        aside={
+          <div className="no-print">
+            <Segmented label="Chart range" options={HISTORY_RANGES} value={range} onChange={onRange} disabled={!source} />
+          </div>
         }
       />
-      <div className="no-print mt-4 flex sm:justify-end">
-        <Segmented label="Chart range" options={HISTORY_RANGES} value={range} onChange={onRange} disabled={!source} />
-      </div>
 
       <div className="pt-4">
         {!source || refPrice === null ? (
@@ -160,8 +163,9 @@ export function PriceChart({
             <div className="relative">
               <svg
                 ref={svgRef}
+                data-print-short
                 viewBox={`0 0 ${W} ${H}`}
-                className={`${CHART_BOX} touch-pan-y rounded-[2px]`}
+                className={`${CHART_BOX} touch-pan-y `}
                 role="img"
                 aria-label={`${symbol} price over ${range}. Use the left and right arrow keys to read each interval: from ${formatPrice(summary!.first)} to ${formatPrice(summary!.last)}, high ${formatPrice(summary!.high)}, low ${formatPrice(summary!.low)}.`}
                 tabIndex={0}
@@ -175,7 +179,7 @@ export function PriceChart({
               >
                 <defs>
                   <linearGradient id="price-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor={stroke} stopOpacity="0.14" />
+                    <stop offset="0" stopColor={stroke} stopOpacity="0.25" />
                     <stop offset="1" stopColor={stroke} stopOpacity="0" />
                   </linearGradient>
                 </defs>
@@ -188,7 +192,7 @@ export function PriceChart({
                   </g>
                 ))}
                 <path d={geometry.area} fill="url(#price-fill)" />
-                <path d={geometry.line} fill="none" stroke={stroke} strokeWidth={1.6} strokeLinejoin="round" pathLength={1} className="draw" style={{ strokeDasharray: 1 }} />
+                <path d={geometry.line} fill="none" stroke={stroke} strokeWidth={2.5} strokeLinejoin="round" pathLength={1} className="draw" style={{ strokeDasharray: 1 }} />
                 {geometry.maxVol > 0
                   ? candles.map((c, i) =>
                       c.v ? (
@@ -206,7 +210,7 @@ export function PriceChart({
                 {cursor !== null && active ? (
                   <g>
                     <line x1={geometry.x(cursor)} x2={geometry.x(cursor)} y1={PAD.top} y2={H - PAD.bottom} stroke={CHART.cursor} strokeDasharray="3 3" />
-                    <circle cx={geometry.x(cursor)} cy={geometry.y(active.c)} r={4} fill={CHART.canvas} stroke={stroke} strokeWidth={2} />
+                    <circle cx={geometry.x(cursor)} cy={geometry.y(active.c)} r={4} fill={CHART.surface} stroke={stroke} strokeWidth={2} />
                   </g>
                 ) : null}
                 <text x={PAD.left} y={H - 4} className="fill-ink-3 num" style={{ fontSize: 12 }}>
@@ -219,7 +223,7 @@ export function PriceChart({
 
               {active && cursor !== null ? (
                 <div
-                  className="pointer-events-none absolute top-2 z-10 rounded-[6px] border border-line-strong bg-raised px-3 py-2 text-12 shadow-tip"
+                  className="pointer-events-none absolute top-2 z-10 rounded-[16px] bg-overlay px-3 py-2 text-12 shadow-tip"
                   style={geometry.x(cursor) / W > 0.6 ? { left: '1rem' } : { right: '5rem' }}
                   aria-live="polite"
                 >
@@ -259,7 +263,7 @@ export function PriceChart({
 
 function Empty({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-[200px] flex-col justify-center border-y border-line py-8">
+    <div className="flex min-h-[280px] flex-col justify-center rounded-[20px] bg-raised p-6">
       <p className="over text-caution">History not shown</p>
       <p className="mt-3 text-18 text-ink">{title}</p>
       <p className="mt-2 max-w-prose text-14 text-ink-2">{children}</p>

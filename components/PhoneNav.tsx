@@ -17,7 +17,7 @@ export function PhoneNav() {
     { href: '/#watchlist', label: 'Watchlist', icon: <BookmarkIcon className="h-5 w-5" filled={entries.length > 0} />, section: 'watchlist' }
   ];
   return (
-    <nav aria-label="Phone" className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
+    <nav aria-label="Phone" className="no-print fixed inset-x-0 bottom-0 z-40 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden">
       <ul className="grid grid-cols-4">
         {items.map((item) => {
           const current = item.href === path;
@@ -29,7 +29,7 @@ export function PhoneNav() {
                 onClick={(event) => {
                   if (item.section !== undefined && showFrontSection(item.section)) event.preventDefault();
                 }}
-                className={`flex h-16 flex-col items-center justify-center gap-1 text-12 ${current ? 'text-accent' : 'text-ink-2'}`}
+                className={`flex h-16 flex-col items-center justify-center gap-1 text-12 font-medium ${current ? 'text-accent' : 'text-ink-2'}`}
               >
                 {item.icon}
                 {item.label}

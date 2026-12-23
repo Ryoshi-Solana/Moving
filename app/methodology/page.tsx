@@ -54,7 +54,7 @@ const RESILIENCE_ROWS: Array<{ label: string; pick: (p: Period) => string }> = [
 
 function H2({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <h2 id={id} className="display mt-16 text-32 text-ink sm:text-44">
+    <h2 id={id} className="display mt-16 text-32 text-ink">
       {children}
     </h2>
   );
@@ -80,8 +80,7 @@ export default function MethodologyPage() {
     <>
       <Masthead />
       <main id="main" className="mx-auto max-w-[800px] px-5 py-12 sm:px-8 sm:py-16">
-        <p className="over">Methodology</p>
-        <h1 className="display mt-4 text-44 text-ink sm:text-60">What is measured, and how well it works</h1>
+        <h1 className="display text-44 text-ink sm:text-60">What is measured, and how well it works</h1>
         <p className="mt-6 text-16 text-ink-2">
           MOVING keeps measurements, rule-based readings and unknowns apart. This page gives the rules behind the trend and
           resilience, where the data comes from, and the record of each rule, including where it fails.
@@ -92,7 +91,7 @@ export default function MethodologyPage() {
           Four inputs from daily candles, each scored from −100 to +100 and combined by fixed weights into one number. It needs at least{' '}
           {MIN_CANDLES} days of history.
         </p>
-        <dl className="mt-6 divide-y divide-line border-y border-line">
+        <dl className="mt-6 divide-y divide-line">
           {INPUTS.map((i) => (
             <div key={i.name} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-4">
               <dt className="text-16 text-ink">{i.name}</dt>
@@ -101,7 +100,7 @@ export default function MethodologyPage() {
             </div>
           ))}
         </dl>
-        <dl className="mt-6 divide-y divide-line border-y border-line">
+        <dl className="mt-6 divide-y divide-line">
           {BANDS.map((b) => (
             <div key={b.label} className="flex justify-between gap-4 py-3 text-14">
               <dt className="text-ink">{b.label}</dt>
@@ -116,7 +115,7 @@ export default function MethodologyPage() {
           a longer one: {coins.length} large coins, {date(MODEL_STUDY.from)} to {date(MODEL_STUDY.to)}. A call is right when price ended higher
           (up calls) or lower (down calls) {HORIZON_DAYS} days later. The baseline is calling that same direction every single day.
         </p>
-        <p className="mt-4 rounded-[6px] border border-line-strong bg-surface p-4 text-16 text-ink">
+        <p className="mt-4 rounded-[20px] bg-surface p-5 text-16 text-ink">
           Across all coins, up calls were right {pooled.bullish.hitRate}% of the time against a {pooled.bullish.baseline}% baseline, and
           bearish calls {pooled.bearish.hitRate}% against {pooled.bearish.baseline}%.{' '}
           {hasEdge(pooled)

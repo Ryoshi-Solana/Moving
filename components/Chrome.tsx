@@ -6,17 +6,14 @@ import { APP, PUMPFUN_URL, SOCIAL_LINKS } from '@/lib/config';
 
 const EVIDENCE_CLASSES = [
   {
-    n: '01',
     title: 'Observed',
     body: 'Prices, volumes, market cap, liquidity and timestamps exactly as the provider reports them. A value that was not reported is labelled, never filled in.'
   },
   {
-    n: '02',
     title: 'Interpreted',
     body: 'A fixed, published rule set compares those figures: is volume backing the move, is turnover unusual, do the timeframes agree. The same input always gives the same reading.'
   },
   {
-    n: '03',
     title: 'Outside the data',
     body: 'News, listings, social attention and wallet flows do not appear in market data. MOVING lists them as open possibilities instead of guessing which one it was.'
   }
@@ -24,24 +21,16 @@ const EVIDENCE_CLASSES = [
 
 export function Method() {
   return (
-    <section id="method" className="no-print border-t border-line" aria-labelledby="method-title">
-      <div className="mx-auto grid max-w-shell gap-12 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-12">
-        <div className="lg:col-span-4">
-          <p className="over">Method</p>
-          <h2 id="method-title" className="display mt-4 text-32 text-ink sm:text-44">
-            How a reading is built
-          </h2>
-          <p className="mt-6 max-w-[40ch] text-16 text-ink-2">
-            Every dossier separates three kinds of statement, so you can tell which parts are measurements and which are
-            inference.
-          </p>
-        </div>
-        <ol className="grid grid-cols-1 gap-px border-y border-line bg-line sm:grid-cols-3 lg:col-span-8 lg:self-end">
+    <section id="method" className="no-print mx-auto max-w-shell px-4 pt-3 sm:px-8 sm:pt-4" aria-labelledby="method-title">
+      <div className="tile">
+        <h2 id="method-title" className="text-24 font-bold tracking-[-0.03em] text-ink">
+          How an answer is built
+        </h2>
+        <ol className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-3">
           {EVIDENCE_CLASSES.map((item) => (
-            <li key={item.title} className="bg-canvas py-8 sm:px-6 sm:first:pl-0">
-              <span className="num text-13 text-ink-3">{item.n}</span>
-              <h3 className="mt-4 text-18 font-medium text-ink">{item.title}</h3>
-              <p className="mt-3 text-14 text-ink-2">{item.body}</p>
+            <li key={item.title}>
+              <h3 className="text-18 font-semibold text-ink">{item.title}</h3>
+              <p className="mt-2 text-16 text-ink-2">{item.body}</p>
             </li>
           ))}
         </ol>
@@ -52,7 +41,7 @@ export function Method() {
 
 export function Footer() {
   return (
-    <footer className="border-t border-line">
+    <footer>
       <div className="mx-auto grid max-w-shell gap-8 px-5 py-12 sm:px-8 md:grid-cols-12">
         <div className="md:col-span-7">
           <Logo id="logo-footer" className="h-6 w-auto" />
@@ -80,7 +69,7 @@ export function Footer() {
                 target="_blank"
                 rel="noreferrer noopener"
                 aria-label="MOVING on X (opens in a new tab)"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-[6px] text-ink-2 transition-colors duration-state hover:bg-fg/5 hover:text-ink"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-state hover:bg-fg/5 hover:text-ink"
               >
                 <XIcon className="h-4 w-4" />
               </a>

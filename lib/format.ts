@@ -70,6 +70,11 @@ export function formatPercent(value: number | null | undefined, opts: { signed?:
   return `${sign}${body}%`;
 }
 
+/** For very large type: "+38%", "−4.2%", with a true minus sign. */
+export function roundPercent(value: number): string {
+  return formatPercent(value, { digits: Math.abs(value) >= 10 ? 0 : 1 }).replace('-', '\u2212');
+}
+
 export function formatRatio(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   return value.toFixed(value >= 1 ? 2 : 3);

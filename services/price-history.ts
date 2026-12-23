@@ -166,6 +166,15 @@ export async function getCoinbaseDayChanges(): Promise<Map<string, number>> {
   return cached('coinbase:day-changes', 120, async () => parseDayChanges(await getCoinbaseStats()));
 }
 
+/** Both readings above from one request, for every USD pair. */
+export async function getCoinbaseMovers(): Promise<Array<{ symbol: string; change: number; dollarVolume: number }>> {
+  return cached('coinbase:movers', 120, async () => {
+    const stats = await getCoinbaseStats();
+    const changes = parseDayChanges(stats);
+    return parseDollarVolumes(stats).flatMap((c) => (changes.has(c.symbol) ? [{ ...c, change: changes.get(c.symbol) as number }] : []));
+  });
+}
+
 export function parseDayChanges(raw: unknown): Map<string, number> {
   const out = new Map<string, number>();
   if (typeof raw !== 'object' || raw === null) return out;

@@ -111,13 +111,12 @@ export function Investigation({ asset, analysis, why }: { asset: AssetSnapshot; 
 
   return (
     <div ref={topRef}>
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="follow-up" className="flex items-baseline gap-3">
-            <span className="over">09</span>
-            <span className="display text-32 text-ink">Keep investigating</span>
+          <h2 id="follow-up" className="text-24 font-bold tracking-[-0.03em] text-ink">
+            Keep asking
           </h2>
-          <p className="mt-1 text-13 text-ink-3">Questions this data can answer. Each answer shows the numbers it used.</p>
+          <p className="mt-1.5 text-14 text-ink-3">Questions this data can answer. Each answer shows the numbers it used.</p>
         </div>
         {hasHistory ? (
           trailExpanded ? (
@@ -167,13 +166,13 @@ export function Investigation({ asset, analysis, why }: { asset: AssetSnapshot; 
       {(trailExpanded || !hasHistory) && nextQuestions.length > 0 ? (
         <div className="mt-5">
           <p className="over">{hasHistory ? 'Next questions' : 'Start with one of these'}</p>
-          <div className="mt-3 grid grid-cols-1 gap-px border-y border-line bg-line sm:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {nextQuestions.map((q) => (
               <button
                 key={q.id}
                 type="button"
                 onClick={() => handleAsk(q.id)}
-                className="row-action group flex min-h-[72px] items-center justify-between gap-3 bg-canvas py-4 text-left text-16 text-ink sm:px-4 sm:first:pl-0"
+                className="row-action group flex min-h-[72px] items-center justify-between gap-3 rounded-[20px] bg-raised p-5 text-left text-16 font-medium text-ink"
               >
                 <span>{q.label}</span>
                 <ChevronIcon className="h-4 w-4 shrink-0 -rotate-90 text-ink-3 transition-[color,transform] duration-state group-hover:translate-x-1 group-hover:text-accent" />
@@ -192,11 +191,9 @@ function AnsweredCard({ answer, index }: { answer: QuestionAnswer; index: number
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="relative border-b border-line pb-5 pl-5">
-      <span className={`absolute left-0 top-1 h-[calc(100%-24px)] w-[2px] ${TONE_RULE[answer.tone]}`} aria-hidden="true" />
-      <div className="flex items-baseline gap-3">
-        <span className="num text-13 text-ink-3">Q{index}</span>
-        <h3 className={`text-18 font-medium ${TONE_TEXT[answer.tone]}`}>{answer.title}</h3>
+    <div className="rounded-[20px] bg-raised p-5">
+      <div>
+        <h3 className={`text-18 font-semibold ${TONE_TEXT[answer.tone]}`}>{answer.title}</h3>
       </div>
       <p className="mt-2 max-w-prose text-16 text-ink-2">{answer.summary}</p>
 
@@ -271,9 +268,9 @@ function DiscoveryFooter({ pool, currentAssetId }: { pool: AssetSnapshot[] | nul
   if (candidates.length === 0) return null;
 
   return (
-    <div className="mt-12">
+    <div className="mt-8">
       <p className="over">Or open another large-cap dossier</p>
-      <div className="mt-3 grid grid-cols-1 gap-px border-y border-line bg-line sm:grid-cols-3">
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
         {candidates.map((coin) => (
           <a
             key={coin.id}
@@ -284,9 +281,9 @@ function DiscoveryFooter({ pool, currentAssetId }: { pool: AssetSnapshot[] | nul
               event.preventDefault();
               investigate(coin.symbol);
             }}
-            className="row-action group flex min-h-[56px] items-center justify-between gap-3 bg-canvas py-3 sm:px-4 sm:first:pl-0"
+            className="row-action group flex min-h-[56px] items-center justify-between gap-3 rounded-[20px] bg-raised px-5 py-3"
           >
-            <span className="num text-16 text-ink transition-colors duration-state group-hover:text-accent">{coin.symbol}</span>
+            <span className="text-16 font-semibold text-ink transition-colors duration-state group-hover:text-accent">{coin.symbol}</span>
             <span className={`num text-13 ${changeColor(coin.percentChange24h)}`}>{formatPercent(coin.percentChange24h)} 24h</span>
           </a>
         ))}

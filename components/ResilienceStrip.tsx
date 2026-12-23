@@ -31,14 +31,14 @@ export function ResilienceStrip({ board, mark }: { board: ResilienceBoard; mark?
         <div className="relative h-7" aria-hidden="true">
           {mark ? (
             <span
-              className="num absolute bottom-1 whitespace-nowrap text-13 text-accent"
+              className="num absolute bottom-1 whitespace-nowrap text-14 font-semibold text-accent"
               style={at > 50 ? { right: `${100 - at}%`, transform: 'translateX(12px)' } : { left: `${at}%`, transform: 'translateX(-12px)' }}
             >
               {mark.symbol} {pct(mark.volatility)}
             </span>
           ) : null}
         </div>
-        <div className="relative h-12 overflow-hidden rounded-[6px] border border-line bg-surface" aria-hidden="true">
+        <div className="relative h-14 overflow-hidden rounded-[18px] bg-raised" aria-hidden="true">
           <span className="absolute inset-y-0 left-0 bg-fg/5" style={{ width: `${calmEdge}%` }} />
           <span className="absolute inset-y-0 right-0 bg-fg/5" style={{ width: `${100 - wildEdge}%` }} />
           {coins
@@ -47,11 +47,11 @@ export function ResilienceStrip({ board, mark }: { board: ResilienceBoard; mark?
               <span
                 key={c.symbol}
                 title={`${c.symbol}: ${pct(c.volatility)}`}
-                className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-surface bg-ink-3"
+                className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-raised bg-ink-3"
                 style={{ left: `${x(c.volatility)}%` }}
               />
             ))}
-          {mark ? <span className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-accent" style={{ left: `${at}%` }} /> : null}
+          {mark ? <span className="absolute top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-raised bg-accent" style={{ left: `${at}%` }} /> : null}
         </div>
       </div>
       <figcaption className="num mt-2 flex justify-between gap-4 text-12 text-ink-3">

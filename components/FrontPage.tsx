@@ -5,13 +5,13 @@ import { forwardRef } from 'react';
 
 import { CoinLogo } from '@/components/CoinLogo';
 import { CommandSearch } from '@/components/CommandSearch';
-import { OwnMovers } from '@/components/OwnMovers';
 import { MoveField } from '@/components/MoveField';
+import { OwnMovers } from '@/components/OwnMovers';
+import { Screens } from '@/components/Screens';
+import { Stories } from '@/components/Stories';
+import { changeColor, TileHead } from '@/components/ui';
 import { useMarketContext, type MarketFeedsPayload } from '@/components/useMarketFeeds';
-import { useResilience } from '@/components/useReadings';
-import { changeColor, stagger } from '@/components/ui';
 import { formatPercent, formatPrice } from '@/lib/format';
-import { RESILIENCE_STUDY } from '@/lib/resilience-study';
 import { marketBreadth } from '@/lib/pulse';
 import type { RecentQuery } from '@/lib/recent';
 
@@ -26,251 +26,147 @@ interface Props {
   onPick: (symbol: string) => void;
 }
 
-function dateline(asOf: string | null | undefined): { weekday: string; date: string; time: string } | null {
-  if (!asOf) return null;
-  const d = new Date(asOf);
-  if (Number.isNaN(d.getTime())) return null;
-  return {
-    weekday: d.toLocaleDateString([], { weekday: 'long' }),
-    date: d.toLocaleDateString([], { day: 'numeric', month: 'short' }),
-    time: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  };
-}
-
 /**
- * The front page: the question, the search, and the day's market laid out as
- * a lead story. Every figure on it comes from the cached top-100 pool or the
- * market-context endpoint, with its time shown.
+ * The front page: the question, the search, and right under it the answer for
+ * the day's largest moves. The market around them follows.
  */
 export const FrontPage = forwardRef<HTMLInputElement, Props>(function FrontPage(
   { input, onInput, onSubmit, loading, recent, onClearRecent, feeds, onPick },
   inputRef
 ) {
   const field = feeds.data?.field ?? null;
-  const line = dateline(feeds.data?.asOf);
 
   return (
-    <>
-      <section aria-labelledby="hero-title" className="mx-auto max-w-shell px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-16">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
-          <div className="min-w-0 lg:col-span-7">
-            <p className="over min-h-[16px]">
-              {line ? (
-                // One line at every width: the weekday only shows where it fits.
-                <>
-                  <span className="hidden sm:inline">{line.weekday}, </span>
-                  {line.date} · quotes as of {line.time}
-                </>
-              ) : (
-                'Market briefing'
-              )}
-            </p>
-            <h1 id="hero-title" className="display mt-5 max-w-[11ch] text-60 text-ink sm:text-88">
-              Why is this coin <em className="italic text-accent">moving?</em>
-            </h1>
-            <p className="mt-6 max-w-[48ch] text-18 text-ink-2">
-              Search any coin or contract address. MOVING reads its price, volume and liquidity, says what the numbers show, and lists what they
-              cannot.
-            </p>
-            <div className="enter mt-8 min-w-0" style={stagger(0)}>
-              <CommandSearch ref={inputRef} value={input} onChange={onInput} onSubmit={onSubmit} loading={loading} recent={recent} onClearRecent={onClearRecent} />
-            </div>
-          </div>
-          <MostActive feeds={feeds} onPick={onPick} />
+    <div className="mx-auto max-w-shell space-y-3 px-4 sm:space-y-4 sm:px-8">
+      <section aria-labelledby="hero-title" className="grid grid-cols-1 items-end gap-6 pb-4 pt-6 sm:pb-6 sm:pt-10 lg:grid-cols-12 lg:gap-8">
+        <h1 id="hero-title" className="display text-44 text-ink min-[380px]:text-52 sm:text-76 lg:col-span-7">
+          Why is this
+          <br />
+          coin moving?
+        </h1>
+        <div className="min-w-0 lg:col-span-5">
+          <CommandSearch ref={inputRef} value={input} onChange={onInput} onSubmit={onSubmit} loading={loading} recent={recent} onClearRecent={onClearRecent} />
         </div>
       </section>
 
-      <Pulse feeds={feeds} />
-      <OwnMovers onPick={onPick} />
+      <Stories onPick={onPick} />
 
-      <section aria-labelledby="field-title" className="mx-auto max-w-shell px-5 py-12 sm:px-8 sm:py-16">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8">
-          <div className="min-w-0 lg:col-span-8">
-            <p className="over">The day&apos;s market</p>
-            <h2 id="field-title" className="display mt-3 text-32 text-ink sm:text-44">
-              Price against volume, top 100
-            </h2>
-            <div className="mt-6">
-              {feeds.status === 'loading' ? (
-                <div aria-label="Loading the move field">
-                  <p className="over pb-2" aria-hidden="true">
-                    &nbsp;
-                  </p>
-                  <div className="skeleton aspect-[640/420] w-full" />
-                </div>
-              ) : field && field.length > 0 ? (
-                <MoveField points={field} asOf={feeds.data?.asOf ?? null} onPick={onPick} />
-              ) : (
-                <p className="flex aspect-[640/420] w-full items-center justify-center border-y border-line px-6 text-center text-14 text-ink-2">
-                  The market overview is unavailable right now. Search still works.
-                </p>
-              )}
-            </div>
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <MarketToday feeds={feeds} />
+        <MostActive feeds={feeds} onPick={onPick} />
+        <OwnMovers onPick={onPick} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
+        <section aria-labelledby="field-title" className="tile lg:col-span-7">
+          <TileHead id="field-title" title="Price against volume" note="Every large coin today. A move with volume behind it means more." />
+          <div className="mt-5">
+            {feeds.status === 'loading' ? (
+              <div className="skeleton aspect-[640/420] w-full" aria-label="Loading the move field" />
+            ) : field && field.length > 0 ? (
+              <MoveField points={field} asOf={feeds.data?.asOf ?? null} onPick={onPick} />
+            ) : (
+              <p className="flex aspect-[640/420] w-full items-center justify-center px-6 text-center text-16 text-ink-2">The market overview is unavailable right now. Search still works.</p>
+            )}
           </div>
-          <CalmAndWild onPick={onPick} />
-        </div>
-      </section>
-    </>
+        </section>
+        <section id="screens" aria-labelledby="screens-title" className="tile lg:col-span-5">
+          <TileHead id="screens-title" title="Worth a closer look" note="Four fixed rules over the top 100. Each coin says why it qualified." />
+          <div className="mt-5">
+            <Screens boards={feeds.data?.boards ?? null} status={feeds.status} onPick={onPick} />
+          </div>
+        </section>
+      </div>
+    </div>
   );
 });
 
-function Pulse({ feeds }: { feeds: Props['feeds'] }) {
+/** How many coins rose, and the figures the whole market is judged by. */
+function MarketToday({ feeds }: { feeds: Props['feeds'] }) {
   const context = useMarketContext();
   const breadth = marketBreadth(feeds.data?.field);
   const btc = context?.btc ?? null;
   const global = context?.global ?? null;
-
-  const items: Array<{ label: string; value: string; className?: string; note: string }> = [];
-  if (breadth) {
-    items.push({ label: 'Advancing', value: `${breadth.up} of ${breadth.total}`, note: 'Top-100 assets up on the day' });
-    items.push({ label: 'Median move', value: formatPercent(breadth.median), className: changeColor(breadth.median), note: '24h, same pool' });
-  }
-  if (btc) items.push({ label: 'Bitcoin', value: formatPercent(btc.percentChange24h), className: changeColor(btc.percentChange24h), note: `24h, ${formatPrice(btc.price)}` });
-  if (global?.marketCapChange24h != null)
-    items.push({ label: 'Total market cap', value: formatPercent(global.marketCapChange24h), className: changeColor(global.marketCapChange24h), note: '24h change' });
-  if (global?.btcDominance != null) items.push({ label: 'BTC dominance', value: `${global.btcDominance.toFixed(1)}%`, note: 'Share of total market cap' });
-
   const loading = feeds.status === 'loading' || context === null;
 
-  if (!loading && items.length === 0) {
-    // Same height as the loaded strip, so an outage does not move the page.
-    return (
-      <section aria-label="Market pulse" className="border-y border-line">
-        <div className="mx-auto flex min-h-[116px] max-w-shell items-center px-5 sm:px-8">
-          <p className="text-14 text-ink-2">Market-wide figures are unavailable right now. Search still works.</p>
-        </div>
-      </section>
-    );
-  }
+  const rows: Array<{ label: string; value: string; className?: string }> = [];
+  if (breadth) rows.push({ label: 'Typical large coin', value: formatPercent(breadth.median), className: changeColor(breadth.median) });
+  if (btc) rows.push({ label: `Bitcoin, ${formatPrice(btc.price)}`, value: formatPercent(btc.percentChange24h), className: changeColor(btc.percentChange24h) });
+  if (global?.marketCapChange24h != null) rows.push({ label: 'Total market value', value: formatPercent(global.marketCapChange24h), className: changeColor(global.marketCapChange24h) });
+  if (global?.btcDominance != null) rows.push({ label: 'Bitcoin’s share of it', value: `${global.btcDominance.toFixed(1)}%` });
 
   return (
-    <section aria-label="Market pulse" className="border-y border-line">
-      <div className="scroller mx-auto max-w-shell">
-        <dl className="flex min-w-max divide-x divide-line px-5 sm:px-8 lg:min-w-0 lg:justify-between">
-          {loading && items.length === 0
-            ? [0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className="px-6 py-5 first:pl-0 last:pr-0 lg:flex-1" aria-hidden="true">
-                  {/* Same type classes as the loaded cell, so nothing shifts when data lands. */}
-                  <dt className="over">
-                    <span className="skeleton inline-block h-3 w-20 align-middle" />
-                  </dt>
-                  <dd className="num mt-2 text-24">
-                    <span className="skeleton inline-block h-6 w-24 align-middle" />
-                  </dd>
-                  <dd className="mt-1 text-13">
-                    <span className="skeleton inline-block h-3 w-28 align-middle" />
-                  </dd>
-                </div>
-              ))
-            : items.map((item) => (
-                <div key={item.label} className="px-6 py-5 first:pl-0 last:pr-0 lg:flex-1">
-                  <dt className="over">{item.label}</dt>
-                  <dd className={`num mt-2 text-24 ${item.className ?? 'text-ink'}`}>{item.value}</dd>
-                  <dd className="mt-1 whitespace-nowrap text-13 text-ink-3">{item.note}</dd>
-                </div>
-              ))}
-        </dl>
-      </div>
+    <section aria-labelledby="today-title" className="tile flex flex-col md:min-h-[420px] md:max-lg:col-span-2 md:max-lg:min-h-0">
+      <TileHead id="today-title" title="The market today" />
+      {loading ? (
+        <div className="skeleton mt-5 min-h-[240px] flex-1" role="status" aria-label="Loading the market" />
+      ) : rows.length === 0 ? (
+        <p className="mt-5 text-16 text-ink-2">Market-wide figures are unavailable right now. Search still works.</p>
+      ) : (
+        <>
+          {breadth ? (
+            <div className="mt-6">
+              <p className="display num text-60 text-ink">
+                {breadth.up}
+                <span className="ml-2 text-18 font-medium tracking-normal text-ink-2">of {breadth.total} coins are up</span>
+              </p>
+              <div className="mt-5 flex h-4 gap-1" aria-hidden="true">
+                {breadth.up ? <span className="rounded-full bg-pos" style={{ flexGrow: breadth.up }} /> : null}
+                {breadth.flat ? <span className="rounded-full bg-ink-3" style={{ flexGrow: breadth.flat }} /> : null}
+                {breadth.down ? <span className="rounded-full bg-neg" style={{ flexGrow: breadth.down }} /> : null}
+              </div>
+            </div>
+          ) : null}
+          <dl className="mt-auto pt-6">
+            {rows.map((r) => (
+              <div key={r.label} className="flex items-baseline justify-between gap-4 py-2">
+                <dt className="text-16 text-ink-2">{r.label}</dt>
+                <dd className={`num text-18 font-semibold ${r.className ?? 'text-ink'}`}>{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <Link href="/market" className="link mt-3 inline-flex min-h-[44px] items-center self-start text-16 font-medium">
+            See the whole market
+          </Link>
+        </>
+      )}
     </section>
   );
 }
 
 const ACTIVE_ROWS = 6;
 
-/** The lead: what is busiest right now, one tap from its dossier. */
+/** What is busiest right now, one tap from its dossier. */
 function MostActive({ feeds, onPick }: { feeds: Props['feeds']; onPick: (symbol: string) => void }) {
   const list = feeds.data?.trending ?? null;
   return (
-    <aside aria-labelledby="active-title" className="panel min-w-0 self-end p-5 sm:p-6 lg:col-span-5">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id="active-title" className="display text-32 text-ink">
-          Most active
-        </h2>
-        <span className="over">24h</span>
-      </div>
+    <section aria-labelledby="active-title" className="tile flex flex-col md:min-h-[420px]">
+      <TileHead id="active-title" title="Most active" note="By size of move and volume. Not a pick." />
       {feeds.status === 'loading' ? (
-        <div className="mt-4 border-t border-line" aria-label="Loading most active">
-          {Array.from({ length: ACTIVE_ROWS }, (_, i) => (
-            <div key={i} className="flex h-[57px] items-center border-b border-line">
-              <div className="skeleton h-8 w-full" />
-            </div>
-          ))}
-        </div>
+        <div className="skeleton mt-4 min-h-[336px] flex-1" role="status" aria-label="Loading most active" />
       ) : !list || list.length === 0 ? (
-        <p className="mt-4 text-14 text-ink-2">This list is unavailable right now.</p>
+        <p className="mt-4 text-16 text-ink-2">This list is unavailable right now.</p>
       ) : (
-        <ol className="mt-4 border-t border-line">
+        <ol className="-mx-3 mt-3">
           {list.slice(0, ACTIVE_ROWS).map((coin) => (
-            <li key={coin.id} className="border-b border-line">
+            <li key={coin.id}>
               <button
                 type="button"
                 onClick={() => onPick(coin.symbol)}
-                className="row-action group flex h-14 w-full items-center gap-3 text-left"
+                className="row-action flex h-14 w-full items-center gap-3 rounded-[16px] px-3 text-left"
                 aria-label={`${coin.name}, ${formatPercent(coin.percentChange24h)} in 24 hours. Open dossier.`}
               >
-                <CoinLogo url={coin.logoUrl} symbol={coin.symbol} size={28} />
+                <CoinLogo url={coin.logoUrl} symbol={coin.symbol} size={32} />
                 <span className="min-w-0 flex-1">
-                  <span className="num block truncate text-14 text-ink transition-colors duration-state group-hover:text-accent">{coin.symbol}</span>
-                  <span className="block truncate text-12 text-ink-3">{coin.name}</span>
+                  <span className="block truncate text-16 font-semibold leading-5 text-ink">{coin.symbol}</span>
+                  <span className="num block truncate text-13 leading-4 text-ink-3">{formatPrice(coin.price)}</span>
                 </span>
-                <span className="num text-14 text-ink-2">{formatPrice(coin.price)}</span>
-                <span className={`num w-[76px] text-right text-14 ${changeColor(coin.percentChange24h)}`}>{formatPercent(coin.percentChange24h)}</span>
+                <span className={`num text-18 font-semibold ${changeColor(coin.percentChange24h)}`}>{formatPercent(coin.percentChange24h)}</span>
               </button>
             </li>
           ))}
         </ol>
       )}
-      <p className="mt-4 text-13 text-ink-3">Ranked by the size of the move plus volume as a share of market cap. Activity, not a pick.</p>
-    </aside>
-  );
-}
-
-/** The two ends of the resilience ranking, next to the day's scatter. */
-function CalmAndWild({ onPick }: { onPick: (symbol: string) => void }) {
-  const group = useResilience();
-  const coins = group.status === 'done' ? (group.board?.coins ?? null) : null;
-  const ends = coins ? { calm: coins.slice(0, 5), wild: coins.slice(-5).reverse() } : null;
-  return (
-    <aside aria-labelledby="calm-title" className="min-w-0 lg:col-span-4">
-      <p className="over">Resilience, {coins?.length ?? 30} most traded</p>
-      <h2 id="calm-title" className="display mt-3 text-32 text-ink sm:text-44">
-        Calm and wild
-      </h2>
-      {group.status === 'loading' ? (
-        <div key="loading" className="skeleton mt-6 h-[254px]" role="status" aria-label="Loading resilience" />
-      ) : ends ? (
-        <div key="loaded" className="mt-6 grid grid-cols-2 gap-6">
-          {(['calm', 'wild'] as const).map((side) => (
-            <div key={side}>
-              <h3 className="border-b border-line pb-2 text-14 font-medium text-ink">{side === 'calm' ? 'Calmest' : 'Wildest'}</h3>
-              <ol>
-                {ends[side].map((c) => (
-                  <li key={c.symbol} className="border-b border-line">
-                    <button
-                      type="button"
-                      onClick={() => onPick(c.symbol)}
-                      className="row-action group flex h-11 w-full items-center justify-between gap-2 text-left"
-                      aria-label={`${c.symbol}, a normal day is about ${(c.volatility * 100).toFixed(1)} percent. Open dossier.`}
-                    >
-                      <span className="num truncate text-14 text-ink group-hover:text-accent">{c.symbol}</span>
-                      <span className="num text-13 text-ink-2">±{(c.volatility * 100).toFixed(1)}%</span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="mt-6 text-14 text-ink-2">The ranking is unavailable right now.</p>
-      )}
-      <p className="mt-4 text-13 text-ink-3">
-        The size of a normal day, from 30 days of closes. Since 2024 the calmest fifth beat the median coin in {RESILIENCE_STUDY.checkedOn.calmBeats}% of cases over the
-        next week, mostly by falling less.
-      </p>
-      <Link href="/market" className="link mt-2 inline-flex min-h-[44px] items-center text-14">
-        See trend and resilience across the market
-      </Link>
-    </aside>
+    </section>
   );
 }

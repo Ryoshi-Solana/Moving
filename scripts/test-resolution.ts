@@ -10,6 +10,7 @@ import {
   formatCompactNumber,
   formatCompactUsd,
   formatPercent,
+  roundPercent,
   formatPrice,
   formatRatio,
   impliedPriceDelta,
@@ -96,6 +97,7 @@ assertEq('compact handles negative sign', formatCompactUsd(-2_000_000), '-$2M');
 assertEq('compact number (no currency)', formatCompactNumber(420_690_000_000_000), '420.69T');
 
 /* ---------------- formatPercent ---------------- */
+assert('large type percent', roundPercent(38.44) === '+38%' && roundPercent(-4.16) === '\u22124.2%' && roundPercent(0.01) === '0%' && roundPercent(-120.6) === '\u2212121%', roundPercent(-4.16));
 assertEq('adds plus sign for positive', formatPercent(27.4), '+27.4%');
 assertEq('keeps minus sign for negative', formatPercent(-14.2), '-14.2%');
 assertEq('formats null as em dash', formatPercent(null), '—');

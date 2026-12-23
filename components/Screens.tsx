@@ -31,7 +31,7 @@ export function Screens({
 
   if (status === 'error' || (status === 'ready' && !boards)) {
     return (
-      <p className="border-y border-line py-8 text-16 text-ink-2">
+      <p className="text-16 text-ink-2">
         The market screens are unavailable right now. Search still works; a dossier does not depend on them.
       </p>
     );
@@ -43,7 +43,7 @@ export function Screens({
 
   return (
     <div>
-      <div className="scroller -mx-5 px-5 sm:mx-0 sm:px-0">
+      <div className="scroller -mx-5 px-5 sm:-mx-7 sm:px-7">
         <div className="inline-block">
           <Segmented
             label="Market screens"
@@ -57,38 +57,36 @@ export function Screens({
         </div>
       </div>
 
-      <div id="screens-panel" role="tabpanel" aria-labelledby={board ? `screens-tab-${board.key}` : undefined} className="mt-6">
+      <div id="screens-panel" role="tabpanel" aria-labelledby={board ? `screens-tab-${board.key}` : undefined} className="mt-5">
         {status === 'loading' || !board ? (
           <div className="space-y-3" aria-label="Loading screens">
             <div className="skeleton h-5 w-2/3" />
             {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="skeleton h-12" />
+              <div key={i} className="skeleton h-14" />
             ))}
           </div>
         ) : (
           <div key={board.key} className="fade">
             <p className="max-w-[72ch] text-14 text-ink-2">
-              <span className="over mr-3">Rule</span>
               {board.criterion}
             </p>
             {board.entries.length === 0 ? (
-              <p className="mt-6 border-y border-line py-8 text-14 text-ink-2">Nothing in the top 100 meets this rule right now.</p>
+              <p className="mt-6 text-16 text-ink-2">Nothing in the top 100 meets this rule right now.</p>
             ) : (
-              <ol className="mt-6 border-t border-line">
-                {board.entries.map((entry, i) => (
-                  <li key={entry.id} className="border-b border-line">
+              <ol className="-mx-3 mt-3">
+                {board.entries.map((entry) => (
+                  <li key={entry.id}>
                     <button
                       type="button"
                       onClick={() => onPick(entry.symbol)}
-                      className="row-action group grid min-h-[56px] w-full grid-cols-[28px_minmax(72px,auto)_1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-left sm:grid-cols-[40px_120px_1fr_auto] sm:px-2"
+                      className="row-action flex min-h-[60px] w-full items-center gap-4 rounded-[16px] px-3 py-2.5 text-left"
                       aria-label={`${entry.symbol}: ${entry.reason}. ${formatPercent(entry.priceChange24h)} in 24 hours. Open dossier.`}
                     >
-                      <span className="num text-13 text-ink-3">{String(i + 1).padStart(2, '0')}</span>
-                      <span className="num truncate text-16 text-ink transition-colors duration-state group-hover:text-accent">{entry.symbol}</span>
-                      <span className="col-span-3 col-start-2 row-start-2 text-13 text-ink-2 sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:text-14">
-                        {entry.reason}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-16 font-semibold leading-5 text-ink">{entry.symbol}</span>
+                        <span className="block text-14 text-ink-3">{entry.reason}</span>
                       </span>
-                      <span className={`num col-start-4 row-start-1 text-right text-16 ${changeColor(entry.priceChange24h)}`}>
+                      <span className={`num text-18 font-semibold ${changeColor(entry.priceChange24h)}`}>
                         {formatPercent(entry.priceChange24h)}
                       </span>
                     </button>

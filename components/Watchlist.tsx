@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/Button';
 import { CloseIcon } from '@/components/icons';
 import { ALERT_NOTE, alerts as alertStore, useAlerts, useWatchlist, watchlist } from '@/components/stores';
-import { changeColor, TONE_RULE } from '@/components/ui';
+import { changeColor, TileHead, TONE_RULE } from '@/components/ui';
 import { formatPercent, formatPrice } from '@/lib/format';
 import { describeChanges } from '@/lib/watchlist';
 import type { ApiErrorBody, WatchResponse } from '@/types';
@@ -53,15 +53,13 @@ export function Watchlist({ onPick }: { onPick: (query: string) => void }) {
   const oldest = changes.reduce<string | null>((acc, c) => (acc === null || c.since < acc ? c.since : acc), null);
 
   return (
-    <section id="watchlist" aria-labelledby="watchlist-title" className="no-print mx-auto max-w-shell px-5 py-16 sm:px-8 sm:py-24">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
-        <div>
-          <p className="over">Saved in this browser</p>
-          <h2 id="watchlist-title" className="display mt-3 text-44 text-ink">
-            Watchlist
-          </h2>
-        </div>
-        {entries.length > 0 ? (
+    <section id="watchlist" aria-labelledby="watchlist-title" className="no-print mx-auto max-w-shell px-4 pt-3 sm:px-8 sm:pt-4">
+      <div className="tile">
+      <TileHead
+        id="watchlist-title"
+        title="Your watchlist"
+        note="Saved only in this browser"
+        aside={entries.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" onClick={() => void refresh()} loading={load.status === 'loading'} disabled={load.status === 'loading'}>
               Refresh
@@ -73,19 +71,19 @@ export function Watchlist({ onPick }: { onPick: (query: string) => void }) {
             ) : null}
           </div>
         ) : null}
-      </div>
+      />
 
       {!ready ? (
         <div className="skeleton mt-6 h-24" aria-label="Loading watchlist" />
       ) : entries.length === 0 ? (
-        <p className="mt-6 max-w-[56ch] text-16 text-ink-2">
+        <p className="mt-5 max-w-[56ch] text-16 text-ink-2">
           Nothing saved yet. Open any coin&apos;s dossier and choose <span className="text-ink">Watch</span>. The list stays in this
           browser and is never sent to an account.
         </p>
       ) : (
         <>
           {data && changes.length > 0 ? (
-            <div className="mt-6 border-b border-line pb-6" aria-live="polite">
+            <div className="mt-5" aria-live="polite">
               <p className="over">Since {oldest ? sinceLabel(oldest) : 'your last look'}</p>
               {notable.length === 0 ? (
                 <p className="mt-3 text-14 text-ink-2">No reading changed and no price moved by half a percent or more.</p>
@@ -124,15 +122,15 @@ export function Watchlist({ onPick }: { onPick: (query: string) => void }) {
               const r = data?.readings.find((x) => x.key === entry.key) ?? null;
               const unavailable = data?.unavailable.includes(entry.key) ?? false;
               return (
-                <li key={entry.key} className="flex items-stretch border-b border-line">
+                <li key={entry.key} className="-mx-3 flex items-stretch">
                   <button
                     type="button"
                     onClick={() => onPick(entry.query)}
-                    className="row-action grid min-h-[64px] flex-1 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-left sm:grid-cols-[160px_1fr_110px_90px_90px] sm:px-2"
+                    className="row-action grid min-h-[64px] min-w-0 rounded-[16px] px-3 flex-1 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-left sm:grid-cols-[160px_1fr_110px_90px_90px] "
                     aria-label={`Open the ${entry.symbol} dossier`}
                   >
                     <span className="min-w-0">
-                      <span className="num block text-16 text-ink">{entry.symbol}</span>
+                      <span className="block text-16 font-semibold text-ink">{entry.symbol}</span>
                       <span className="block truncate text-13 text-ink-3">{entry.name}</span>
                     </span>
                     <span className="col-span-2 row-start-2 flex min-w-0 items-center gap-2 text-14 text-ink-2 sm:col-span-1 sm:col-start-2 sm:row-start-1">
@@ -147,7 +145,7 @@ export function Watchlist({ onPick }: { onPick: (query: string) => void }) {
                         <span className="skeleton h-4 w-40" />
                       )}
                     </span>
-                    <span className="num col-start-2 row-start-1 text-right text-16 text-ink sm:col-start-3">
+                    <span className="num col-start-2 row-start-1 text-right text-16 font-semibold text-ink sm:col-start-3">
                       {r ? formatPrice(r.price) : ''}
                     </span>
                     <span className={`num hidden text-right text-14 sm:block ${changeColor(r?.change24h)}`}>
@@ -180,6 +178,7 @@ export function Watchlist({ onPick }: { onPick: (query: string) => void }) {
         </>
       )}
       <AlertList />
+      </div>
     </section>
   );
 }
@@ -191,10 +190,10 @@ function AlertList() {
   const done = list.filter((a) => a.triggeredAt !== null);
   const when = (iso: string) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   return (
-    <div className="mt-12" aria-labelledby="alerts-title" role="group">
-      <h3 id="alerts-title" className="text-16 font-medium text-ink">Price alerts</h3>
+    <div className="mt-8" aria-labelledby="alerts-title" role="group">
+      <h3 id="alerts-title" className="text-18 font-semibold text-ink">Price alerts</h3>
       <p className="mt-1 text-13 text-ink-3">{ALERT_NOTE}</p>
-      <ul className="mt-4 divide-y divide-line border-y border-line">
+      <ul className="mt-4 divide-y divide-line">
         {[...waiting, ...done].map((a) => (
           <li key={a.id} className="flex items-center gap-2">
             <div className="min-w-0 flex-1 py-3">
