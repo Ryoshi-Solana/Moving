@@ -260,7 +260,7 @@ export default function MethodologyPage() {
           None was reliable enough in both periods to call a buy or a sell, so MOVING does not.
         </p>
 
-        <H2 id="mood">Fear, funding and alt season</H2>
+        <H2 id="mood">Fear &amp; Greed and alt season</H2>
         <ul className="mt-4 space-y-3 text-16 text-ink-2">
           <li>
             <span className="text-ink">Fear &amp; Greed</span> is the daily index by{' '}
@@ -269,10 +269,6 @@ export default function MethodologyPage() {
             </a>
             . Its record beside it counts Bitcoin {ODDS_STUDY.fearGreed.days} days after each reading since {ODDS_STUDY.fearGreed.from.slice(0, 4)}. Readings come in long runs, so there are far fewer
             separate spells than days.
-          </li>
-          <li>
-            <span className="text-ink">Futures funding</span> is what one side pays the other to keep a position open on Hyperliquid, over a year at the current rate and weighted by open positions. Only
-            markets with at least $10M open are counted.
           </li>
           <li>
             <span className="text-ink">Alt season</span> counts how many of today&apos;s most traded Coinbase coins are ahead of Bitcoin over {LINK_DAYS} days. Coins often become heavily traded because

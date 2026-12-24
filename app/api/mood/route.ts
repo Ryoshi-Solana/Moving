@@ -13,7 +13,7 @@ const LIMIT_PER_MINUTE = 30;
 /**
  * GET /api/mood
  *
- * Fear & Greed, futures funding and alt season. The same for every visitor,
+ * Fear & Greed and alt season. The same for every visitor,
  * so the CDN answers most requests.
  */
 export async function GET(request: Request): Promise<NextResponse<MoodResponse | { error: string }>> {
@@ -22,8 +22,8 @@ export async function GET(request: Request): Promise<NextResponse<MoodResponse |
     return NextResponse.json({ error: 'Too many requests right now.' }, { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds), 'Cache-Control': 'no-store' } });
   }
   const mood = await getMood();
-  const parts = [mood.fearGreed, mood.funding, mood.altSeason].filter(Boolean).length;
+  const parts = [mood.fearGreed, mood.altSeason].filter(Boolean).length;
   if (parts === 0) return NextResponse.json({ error: 'Market mood is unavailable right now.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   // A partial answer is worth showing, but not for long.
-  return NextResponse.json(mood, { headers: { 'Cache-Control': `public, max-age=0, s-maxage=${parts === 3 ? 300 : 30}, stale-while-revalidate=300` } });
+  return NextResponse.json(mood, { headers: { 'Cache-Control': `public, max-age=0, s-maxage=${parts === 2 ? 300 : 30}, stale-while-revalidate=300` } });
 }

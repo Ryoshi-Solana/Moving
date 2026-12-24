@@ -121,8 +121,7 @@ same kind of week, traded 10% lower or higher within 7 days. The table in
 scripts/study-odds.ts <cache folder>` (needs network, several minutes at first).
 
 Market mood (`lib/mood.ts`, `services/mood-report.ts`, `/api/mood`) is the Fear & Greed
-index from alternative.me (free, attribution must stay beside it), futures funding from
-Hyperliquid, and how many of the resilience group are ahead of Bitcoin over 90 days.
+index from alternative.me (free, attribution must stay beside it), and how many of the resilience group are ahead of Bitcoin over 90 days.
 
 Resilience (`lib/resilience.ts`) ranks a coin's 30-day daily volatility against
 the 30 most traded Coinbase coins, rebuilt hourly by `services/resilience-board.ts`.

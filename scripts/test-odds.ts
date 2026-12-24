@@ -1,4 +1,4 @@
-import { altSeason, describeAltSeason, describeFunding, isCurrent, parseFearGreed, readFunding } from '@/lib/mood';
+import { altSeason, describeAltSeason, isCurrent, parseFearGreed } from '@/lib/mood';
 import { describeOdds, MIN_DOLLARS, oddsCase, readOdds, stepOf, VOL_STEPS, weekOf, type OddsTable } from '@/lib/odds';
 import { ODDS_STUDY } from '@/lib/odds-study';
 import type { Candle, GroupCoin } from '@/types';
@@ -54,16 +54,6 @@ assert('newest reading and its label', fear.value === 13 && fear.label === 'Extr
 assert('thirty days, oldest first', fear.line.length === 30 && fear.line[29] === 13 && fear.line[0] === 42);
 assert('a broken answer is refused', parseFearGreed({}) === null && parseFearGreed({ data: [] }) === null && parseFearGreed({ data: [{ value: 'x' }] }) === null && parseFearGreed(null) === null);
 assert('an old reading is not today’s', isCurrent(fear, (t0 + DAY) * 1000) && !isCurrent(fear, (t0 + 3 * DAY) * 1000));
-
-/* funding */
-const market = (name: string, funding: string, openInterest: string, isDelisted = false) => ({ u: { name, isDelisted }, c: { funding, openInterest, markPx: '1' } });
-const book = [market('BTC', '0.0000125', '30000000'), market('kPEPE', '0.00005', '10000000'), market('SMALL', '0.01', '100'), market('OLD', '0.01', '90000000', true), market('SUI', '-0.00001', '10000000')];
-const rates = readFunding([{ universe: book.map((m) => m.u) }, book.map((m) => m.c)])!;
-assert('small and delisted markets are left out', rates.markets === 3 && rates.open === 50_000_000);
-assert('the average is weighted by open positions', Math.abs(rates.yearly - (10.95 * 3 + 43.8 - 8.76) / 5) < 1e-6, String(rates.yearly));
-assert('furthest from rest first, plain names', rates.extremes.map((r) => r.symbol).join() === 'PEPE,SUI');
-assert('a broken answer gives nothing', readFunding(null) === null && readFunding([{}, []]) === null && readFunding([{ universe: [] }, []]) === null);
-assert('funding in words', describeFunding(-1).includes('Shorts') && describeFunding(11).includes('Neither') && describeFunding(30).includes('crowded') && describeFunding(2).includes('Few'));
 
 /* alt season */
 const walk = (r: number, n = 90): Array<[number, number]> => Array.from({ length: n }, (_, i) => [i * DAY, r]);

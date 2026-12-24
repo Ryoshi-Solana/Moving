@@ -168,7 +168,7 @@ export function CommandPalette() {
     actions.push(
       { id: 'front', group: 'Go to', label: 'Front page', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => openQuery('') },
       { id: 'watchlist', group: 'Go to', label: 'Watchlist', hint: entries.length ? String(entries.length) : undefined, icon: <BookmarkIcon className="h-4 w-4" />, run: () => goToAnchor('watchlist') },
-      { id: 'mood', group: 'Go to', label: 'Fear & Greed, alt season, funding', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => goToAnchor('mood') },
+      { id: 'mood', group: 'Go to', label: 'Fear & Greed, alt season', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => goToAnchor('mood') },
       { id: 'screens', group: 'Go to', label: 'Market screens', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => goToAnchor('screens') },
       { id: 'method', group: 'Go to', label: 'How a reading is built', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => goToAnchor('method') },
       { id: 'market', group: 'Go to', label: 'Market: trend and resilience', icon: <ArrowRightIcon className="h-4 w-4" />, run: () => router.push('/market') },
