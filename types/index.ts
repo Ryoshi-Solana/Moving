@@ -780,22 +780,6 @@ export interface FearGreed {
   updatedAt: string;
 }
 
-export interface FundingRate {
-  symbol: string;
-  /** What long positions pay over a year at the current rate, percent. Negative: shorts pay. */
-  yearly: number;
-}
-
-export interface Funding {
-  /** Weighted by open positions. */
-  yearly: number;
-  /** Open positions covered, dollars. */
-  open: number;
-  /** Furthest from the resting rate, largest gap first. */
-  extremes: FundingRate[];
-  markets: number;
-}
-
 export interface AltSeason {
   /** Coins ahead of Bitcoin over the window. */
   ahead: number;
@@ -806,6 +790,5 @@ export interface AltSeason {
 
 export interface MoodResponse {
   fearGreed: FearGreed | null;
-  funding: Funding | null;
   altSeason: AltSeason | null;
 }
