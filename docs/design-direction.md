@@ -16,8 +16,8 @@ This replaces "The Briefing" (serif headlines, monospace figures, hairline rules
 | Where | What it is for |
 | --- | --- |
 | Masthead | Brand, search (Ctrl/Cmd K), Market, Compare, Watchlist, theme, Buy $MOVING. |
-| Home | The question and the search; six explained moves; the market today, most active, moving on their own; price against volume and the screens; watchlist; method. |
-| Dossier (`/?q=`) | Why (the move, its chart, what the checks found), four answers at a glance, price and market split, trend and resilience, figures, questions. Evidence, signal readings, sources and the trend's track record are folded, and open for print, links and the palette. |
+| Home | The question and the search; six explained moves; fear and greed, alt season and funding; the market today, most active, moving on their own; price against volume and the screens; watchlist; method. |
+| Dossier (`/?q=`) | Why (the move, its chart, what the checks found), four answers at a glance, price and market split, trend, odds and resilience, figures, questions. Evidence, signal readings, sources and the trend's track record are folded, and open for print, links and the palette. |
 | Market (`/market`) | The trend rule on 12 large coins, side changes, own moves, calm to wild. |
 | Compare (`/compare?a=&b=&c=&d=`) | Two to four coins on the same rows, differences in measurement first. |
 | Methodology (`/methodology`) | Inputs, weights, thresholds and the record, including what did not work. |

@@ -6,6 +6,7 @@ import { forwardRef } from 'react';
 import { CoinLogo } from '@/components/CoinLogo';
 import { CommandSearch } from '@/components/CommandSearch';
 import { MoveField } from '@/components/MoveField';
+import { Mood } from '@/components/Mood';
 import { OwnMovers } from '@/components/OwnMovers';
 import { Screens } from '@/components/Screens';
 import { Stories } from '@/components/Stories';
@@ -50,6 +51,8 @@ export const FrontPage = forwardRef<HTMLInputElement, Props>(function FrontPage(
       </section>
 
       <Stories onPick={onPick} />
+
+      <Mood />
 
       <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
         <MarketToday feeds={feeds} />

@@ -115,6 +115,15 @@ end of 2027 and need extending after that.
 explanation on Bitcoin and the largest movers among well-known coins listed on Coinbase, and shows six of
 them. The result is shared for a few minutes, so visitors do not add upstream requests.
 
+Odds (`lib/odds.ts`) are how often coins with the same size of normal day, after the
+same kind of week, traded 10% lower or higher within 7 days. The table in
+`lib/odds-study.ts` is regenerated with `node --experimental-strip-types
+scripts/study-odds.ts <cache folder>` (needs network, several minutes at first).
+
+Market mood (`lib/mood.ts`, `services/mood-report.ts`, `/api/mood`) is the Fear & Greed
+index from alternative.me (free, attribution must stay beside it), futures funding from
+Hyperliquid, and how many of the resilience group are ahead of Bitcoin over 90 days.
+
 Resilience (`lib/resilience.ts`) ranks a coin's 30-day daily volatility against
 the 30 most traded Coinbase coins, rebuilt hourly by `services/resilience-board.ts`.
 Unlike the trend score it held up on data it was not chosen on: since 2024 the calmest

@@ -9,6 +9,7 @@ import { BookmarkIcon, CheckIcon, CompareIcon, CopyLinkIcon, LinkIcon, PrintIcon
 import { Bias } from '@/components/Bias';
 import { CoinLogo } from '@/components/CoinLogo';
 import { MoveSplit } from '@/components/MoveSplit';
+import { Odds } from '@/components/Odds';
 import { PriceChart } from '@/components/PriceChart';
 import { Resilience } from '@/components/Resilience';
 import { MoveProfile, SignalGauges } from '@/components/Signals';
@@ -31,6 +32,7 @@ import {
   signedPrice,
   truncateMiddle
 } from '@/lib/format';
+import { describeOdds, leanOf } from '@/lib/odds';
 import { BAND_LABEL, describeSize, groupSymbol, placeInGroup, timesNormal } from '@/lib/resilience';
 import { reopenQuery, watchKeyFor } from '@/lib/watchlist';
 import type { AnalyzeResponse, Driver, EvidenceReport, HistoryRange, WhyReport } from '@/types';
@@ -39,6 +41,7 @@ export const DOSSIER_SECTIONS = [
   { id: 'why', label: 'Why' },
   { id: 'price', label: 'Price' },
   { id: 'trend', label: 'Trend' },
+  { id: 'odds', label: 'Odds' },
   { id: 'resilience', label: 'Resilience' },
   { id: 'reading', label: 'Figures' },
   { id: 'questions', label: 'Questions' }
@@ -124,9 +127,14 @@ export function Dossier({
           <section id="trend" aria-labelledby="trend-title" className="tile">
             <Bias asset={asset} state={signal} />
           </section>
-          <section id="resilience" aria-labelledby="resilience-title" className="tile">
-            <Resilience asset={asset} member={groupSymbol(data.history)} signal={signal} group={group} />
-          </section>
+          <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
+            <section id="odds" aria-labelledby="odds-title" className="tile">
+              <Odds asset={asset} signal={signal} />
+            </section>
+            <section id="resilience" aria-labelledby="resilience-title" className="tile flex-1">
+              <Resilience asset={asset} member={groupSymbol(data.history)} signal={signal} group={group} />
+            </section>
+          </div>
         </div>
 
         <section id="reading" aria-labelledby="reading-title" className="tile">
@@ -283,6 +291,7 @@ function Glance({ data, signal, group }: { data: AnalyzeResponse; signal: Signal
   const loadingSignal = signal.status === 'loading';
   const read = signal.status === 'done' && signal.data.status === 'ok' ? signal.data.reading : null;
   const volatility = signal.status === 'done' ? signal.data.volatility : null;
+  const odds = signal.status === 'done' ? signal.data.odds : null;
   const board = group.status === 'done' ? group.board : null;
   const place = volatility !== null && board ? placeInGroup(groupSymbol(data.history), volatility, board) : null;
   const times = timesNormal(asset.percentChange24h, volatility);
@@ -309,7 +318,9 @@ function Glance({ data, signal, group }: { data: AnalyzeResponse; signal: Signal
       loading: loadingSignal || group.status === 'loading',
       ...(place ? { value: BAND_LABEL[place.band], note: `Calmer than ${place.wilder} of ${place.others} coins` } : volatility === null ? none : { value: 'Unavailable', note: 'Group not loaded' })
     },
-    { href: '#reading', label: 'Reading', value: analysis.primary.title, note: 'From the last 24 hours' }
+    odds || loadingSignal
+      ? { href: '#odds', label: 'Next 7 days', loading: loadingSignal, value: odds ? describeOdds(odds) : '', skin: odds ? ODDS_SKIN[leanOf(odds) ?? 'none'] : '', note: odds ? `${odds.drop}% fell 10%, ${odds.rise}% rose 10%` : '' }
+      : { href: '#reading', label: 'Reading', value: analysis.primary.title, note: 'From the last 24 hours' }
   ];
 
   return (
@@ -337,6 +348,8 @@ function Glance({ data, signal, group }: { data: AnalyzeResponse; signal: Signal
     </nav>
   );
 }
+
+const ODDS_SKIN = { drop: 'tile-down', rise: 'tile-up', none: '' } as const;
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
