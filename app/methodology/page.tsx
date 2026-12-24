@@ -11,6 +11,8 @@ import { BURST_STUDY } from '@/lib/burst-study';
 import { LINK_STUDY } from '@/lib/link-study';
 import { LINK_DAYS, LINK_MIN_R2 } from '@/lib/market-link';
 import { RESILIENCE_STUDY } from '@/lib/resilience-study';
+import { MIN_DOLLARS, VOL_STEPS } from '@/lib/odds';
+import { ODDS_STUDY } from '@/lib/odds-study';
 import { pageMeta } from '@/lib/site';
 import { hasEdge } from '@/lib/study-verdict';
 import { HORIZON_DAYS, MIN_CANDLES, MIN_EFFECTIVE_SAMPLES, SIDE_THRESHOLD, STRONG_THRESHOLD, WEIGHTS } from '@/lib/signal';
@@ -35,6 +37,10 @@ const BANDS = [
   { label: 'Leaning down', range: `−${STRONG_THRESHOLD - 1} to −${SIDE_THRESHOLD}` },
   { label: 'Downtrend', range: `−100 to −${STRONG_THRESHOLD}` }
 ];
+
+const share = (v: number) => `${Math.round(v * 1000) / 10}%`;
+const stepLabel = (i: number) =>
+  i === 0 ? `Under ±${share(VOL_STEPS[0])}` : i === VOL_STEPS.length ? `±${share(VOL_STEPS[i - 1])} or more` : `±${share(VOL_STEPS[i - 1])} to ${share(VOL_STEPS[i])}`;
 
 const points = (hit: number, base: number) => {
   const v = Math.round((hit - base) * 10) / 10;
@@ -210,6 +216,69 @@ export default function MethodologyPage() {
           the Fear and Greed index, a Bitcoin trend filter and a model combining them were tested for direction in the same way. None was reliable enough on the
           first period to use. A forecast of the coming week&apos;s trading range also fell short of the improvement we had required beforehand.
         </p>
+
+        <H2 id="odds">Odds for the next 7 days</H2>
+        <p className="mt-4 text-16 text-ink-2">
+          Coins are grouped by two things: how much they swing on a normal day, and whether the week just gone was a surge of 30% or more, a slide of 20% or more, or neither.
+          For every group we counted how often the next 7 days traded 10% below and 10% above the starting close. One start a week, every Coinbase dollar pair trading at least $
+          {MIN_DOLLARS / 1e6}M a day at the time, delisted ones included.
+        </p>
+        <table className="mt-6 w-full table-fixed border-collapse text-left">
+          <caption className="sr-only">Share of weeks that traded 10% lower or higher, by size of a normal day</caption>
+          <thead>
+            <tr className="border-b border-line">
+              <th scope="col" className="over w-[34%] py-3 font-normal">A normal day, after an ordinary week</th>
+              <th scope="col" className="over py-3 text-right font-normal">Lower, to 2023</th>
+              <th scope="col" className="over py-3 text-right font-normal">Since 2024</th>
+              <th scope="col" className="over py-3 text-right font-normal">Higher, to 2023</th>
+              <th scope="col" className="over py-3 text-right font-normal">Since 2024</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {ODDS_STUDY.table.usual.map((cell, i) =>
+              cell ? (
+                <tr key={i}>
+                  <th scope="row" className="py-3 pr-4 text-14 font-normal text-ink-2">{stepLabel(i)}</th>
+                  <td className="num py-3 text-right text-14 text-ink">{cell.before.drop}%</td>
+                  <td className="num py-3 text-right text-14 text-ink">{cell.since.drop}%</td>
+                  <td className="num py-3 text-right text-14 text-ink">{cell.before.rise}%</td>
+                  <td className="num py-3 text-right text-14 text-ink">{cell.since.rise}%</td>
+                </tr>
+              ) : null
+            )}
+          </tbody>
+        </table>
+        <p className="mt-3 text-13 text-ink-3">
+          The dossier shows both periods together. Across all groups they differ by {ODDS_STUDY.drift} points on average. Data to {date(ODDS_STUDY.to)}.
+        </p>
+        <p className="mt-6 text-16 text-ink-2">
+          One pattern stood out in both periods. After a slide of 20% or more, the next week touched 10% higher far more often than after an ordinary week, and more often than it
+          touched 10% lower. It is a bounce at some point in the week, not a bottom: over 30 days, a smaller test of 47 coins still listed today found no lasting gain.
+        </p>
+        <p className="mt-4 text-16 text-ink-2">
+          These odds say how far a coin tends to travel. We also tested whether common dip, bottom and top signals say which way: sharp drops, low and high RSI, a break back above a 20-day low, and big rallies.
+          None was reliable enough in both periods to call a buy or a sell, so MOVING does not.
+        </p>
+
+        <H2 id="mood">Fear, funding and alt season</H2>
+        <ul className="mt-4 space-y-3 text-16 text-ink-2">
+          <li>
+            <span className="text-ink">Fear &amp; Greed</span> is the daily index by{' '}
+            <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noreferrer noopener" className="link">
+              alternative.me
+            </a>
+            . Its record beside it counts Bitcoin {ODDS_STUDY.fearGreed.days} days after each reading since {ODDS_STUDY.fearGreed.from.slice(0, 4)}. Readings come in long runs, so there are far fewer
+            separate spells than days.
+          </li>
+          <li>
+            <span className="text-ink">Futures funding</span> is what one side pays the other to keep a position open on Hyperliquid, over a year at the current rate and weighted by open positions. Only
+            markets with at least $10M open are counted.
+          </li>
+          <li>
+            <span className="text-ink">Alt season</span> counts how many of today&apos;s most traded Coinbase coins are ahead of Bitcoin over {LINK_DAYS} days. Coins often become heavily traded because
+            they rose, which tilts the count up a little.
+          </li>
+        </ul>
 
         <H2 id="why">Why it moved</H2>
         <p className="mt-4 text-16 text-ink-2">

@@ -601,6 +601,8 @@ export interface SignalResponse {
   volatility: number | null;
   /** [day start, log return] for the last 90 closed days. */
   returns: Array<[number, number]>;
+  /** Null for DEX pools, thin pairs and anything without a full month. */
+  odds: OddsReading | null;
   fetchedAt: string;
 }
 
@@ -741,4 +743,69 @@ export interface StoriesResponse {
   /** Coins the leaders were chosen from. */
   from: number;
   asOf: number;
+}
+
+/* ------------------------------------------------------------------ *
+ * Odds (lib/odds.ts): how often coins like this one moved 10% in a week
+ * ------------------------------------------------------------------ */
+
+/** What the last seven closed days did. */
+export type OddsWeek = 'surge' | 'slide' | 'usual';
+
+export interface OddsReading {
+  week: OddsWeek;
+  /** Change over the last seven closed days, percent. */
+  weekPct: number;
+  /** Share of past cases, percent, that traded 10% lower at some point in the next seven days. */
+  drop: number;
+  /** The same for 10% higher. */
+  rise: number;
+  /** Past weeks behind the two figures. */
+  cases: number;
+  /** The same coins after an ordinary week, when this one was not. */
+  usual: { drop: number; rise: number } | null;
+}
+
+/* ------------------------------------------------------------------ *
+ * Market mood (services/mood-report.ts)
+ * ------------------------------------------------------------------ */
+
+export interface FearGreed {
+  /** 0 is extreme fear, 100 extreme greed. */
+  value: number;
+  label: string;
+  weekAgo: number | null;
+  /** Up to 30 daily readings, oldest first. */
+  line: number[];
+  updatedAt: string;
+}
+
+export interface FundingRate {
+  symbol: string;
+  /** What long positions pay over a year at the current rate, percent. Negative: shorts pay. */
+  yearly: number;
+}
+
+export interface Funding {
+  /** Weighted by open positions. */
+  yearly: number;
+  /** Open positions covered, dollars. */
+  open: number;
+  /** Furthest from the resting rate, largest gap first. */
+  extremes: FundingRate[];
+  markets: number;
+}
+
+export interface AltSeason {
+  /** Coins ahead of Bitcoin over the window. */
+  ahead: number;
+  of: number;
+  days: number;
+  best: { symbol: string; pct: number } | null;
+}
+
+export interface MoodResponse {
+  fearGreed: FearGreed | null;
+  funding: Funding | null;
+  altSeason: AltSeason | null;
 }
