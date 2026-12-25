@@ -1,13 +1,12 @@
 import { verifiedPublicUrl } from '@/lib/public-links';
 
-/**
- * Public brand configuration. The BUY button stays available and points to
- * Pump.fun until an official token-specific URL is configured.
- */
+/** The official $MOVING mint on Solana. */
+export const MOVING_CA = '4iCoM3MxWErrzUZQFXxGy8a2WEj1edGJXZVDfCZVpump';
+
+/** Public brand configuration. The BUY button points to the token's Pump.fun page. */
 export const PUMPFUN_URL = verifiedPublicUrl(
-  process.env.NEXT_PUBLIC_PUMPFUN_URL || 'https://pump.fun/',
-  ['pump.fun', 'www.pump.fun'],
-  false
+  process.env.NEXT_PUBLIC_PUMPFUN_URL || `https://pump.fun/coin/${MOVING_CA}`,
+  ['pump.fun', 'www.pump.fun']
 );
 
 export const SOCIAL_LINKS = {
