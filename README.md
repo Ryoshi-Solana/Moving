@@ -37,7 +37,7 @@ npm run build     # production build
 | `RATE_LIMIT_PER_MINUTE` | No | Requests per IP per minute. Default `20`; invalid values safely fall back to the default. |
 | `CMC_INFO_LOOKUPS` | No | Set to `true` to fetch website metadata once per asset cache window. Off by default to conserve API calls. |
 | `NEXT_PUBLIC_X_URL` | No | Exact official X/Twitter profile URL on HTTPS; generic homepages are ignored. |
-| `NEXT_PUBLIC_PUMPFUN_URL` | No | Exact MOVING token page on Pump.fun on HTTPS; generic homepages are ignored. |
+| `NEXT_PUBLIC_PUMPFUN_URL` | No | Overrides the Buy link. Defaults to the official token page built from `MOVING_CA` in `lib/config.ts`. |
 
 **Never prefix the key with `NEXT_PUBLIC_`.** It is read only inside
 `services/coinmarketcap.ts`, which begins with `import 'server-only'` — if any
@@ -57,11 +57,10 @@ the key to the browser.
 
 Locally the same value goes in `.env.local`, which is gitignored.
 
-Before promoting the site publicly, set `NEXT_PUBLIC_X_URL` and
-`NEXT_PUBLIC_PUMPFUN_URL` in Vercel using the exact official profile and token
-page. These are public URLs, not secrets. Because `NEXT_PUBLIC_*` values are
-embedded during the build, redeploy after changing them. The related buttons
-stay hidden while a valid specific destination is not configured.
+The X profile and the token's Pump.fun page are built into `lib/config.ts`
+(`MOVING_CA` is the official mint). `NEXT_PUBLIC_X_URL` and
+`NEXT_PUBLIC_PUMPFUN_URL` override them; `NEXT_PUBLIC_*` values are embedded
+during the build, so redeploy after changing them.
 
 ---
 
