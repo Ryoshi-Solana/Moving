@@ -119,6 +119,9 @@ same kind of week, traded 10% lower or higher within 7 days. The table in
 `lib/odds-study.ts` is regenerated with `node --experimental-strip-types
 scripts/study-odds.ts <cache folder>` (needs network, several minutes at first).
 
+`/post` (not indexed) turns today's largest moves into a picture and a caption. The
+picture is drawn in the browser (`lib/post-card.ts`), so it costs the server nothing.
+
 Market mood (`lib/mood.ts`, `services/mood-report.ts`, `/api/mood`) is the Fear & Greed
 index from alternative.me (free, attribution must stay beside it), and how many of the resilience group are ahead of Bitcoin over 90 days.
 
